@@ -104,6 +104,9 @@ export function OwnerShell({
 }
 
 export const card = "rounded-lg border bg-card p-4 text-card-foreground";
-export const input =
-  "block w-full min-h-11 rounded-md border border-input bg-card px-3 text-base focus-visible:outline-2 focus-visible:outline-ring";
+const inputBase =
+  "block min-h-11 rounded-md border border-input bg-card px-3 text-base focus-visible:outline-2 focus-visible:outline-ring";
+export const input = `${inputBase} w-full`;
+/** For short number boxes (copies, stock): pass the width yourself. */
+export const smallInput = inputBase;
 export const label = "mb-1 block text-sm font-medium";

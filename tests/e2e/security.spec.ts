@@ -72,11 +72,9 @@ test("payment hosts outside the allowed list are refused (criterion 11)", async 
 });
 
 test("new stands are limited per network", async ({ page }, info) => {
-  await page
-    .context()
-    .setExtraHTTPHeaders({
-      "x-forwarded-for": `10.99.99.${info.project.name === "phone-390" ? 1 : 2}`,
-    });
+  await page.context().setExtraHTTPHeaders({
+    "x-forwarded-for": `10.99.99.${info.project.name === "phone-390" ? 1 : 2}`,
+  });
   const origin = "http://localhost:3300";
   for (let i = 0; i < 5; i++) {
     const r = await page.request.post("/api/stands", {

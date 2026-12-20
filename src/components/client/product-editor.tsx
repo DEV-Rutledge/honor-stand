@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { call } from "./api";
-import { card, input, label } from "@/components/chrome";
+import { card, input, label, smallInput } from "@/components/chrome";
 import { Button } from "@/components/ui/button";
 
 export type ProductView = {
@@ -130,7 +130,7 @@ function ProductForm({ product, onDone }: { product?: ProductView; onDone?: () =
           <label className="flex items-center gap-2">
             <span className="text-sm font-medium">In stock</span>
             <input
-              className={`${input} w-24`}
+              className={`${smallInput} w-24`}
               value={stock}
               onChange={(e) => setStock(e.target.value)}
               inputMode="numeric"
