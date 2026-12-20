@@ -1,0 +1,80 @@
+/**
+ * Schema migrations, applied in order and recorded in schema_migrations.
+ * Kept in TypeScript (not .sql files) so they ship inside the server bundle on Vercel.
+ * Every table carries stand_id, and every query in src/services is scoped by it.
+ */
+export const MIGRATIONS: { name: string; sql: string }[] = [
+  {
+    name: "001_init",
+    sql: `
+      create table stands (
+        id uuid primary key,
+        slug text not null unique,
+        name text not null,
+        time_zone text not null,
+        owner_key_hash text not null,
+        next_invoice_no integer not null default 1,
+        payments jsonb not null default '{}'::jsonb,
+        sign jsonb not null default '{}'::jsonb,
+        logo bytea,
+        logo_type text,
+        created_at timestamptz not null default now()
+      );
+
+      create table products (
+        id uuid primary key,
+        stand_id uuid not null references stands(id) on delete cascade,
+        name text not null,
+        price_cents integer not null check (price_cents >= 0),
+        note text not null default '',
+        stock integer,
+        sold_out boolean not null default false,
+        active boolean not null default true,
+        sort_order integer not null,
+        created_at timestamptz not null default now()
+      );
+      create index products_stand on products (stand_id, sort_order);
+
+      create table invoices (
+        id uuid primary key,
+        stand_id uuid not null references stands(id) on delete cascade,
+        number integer not null,
+        token text not null unique,
+        status text not null check (status in ('open', 'buyer_paid', 'received', 'not_received', 'cancelled')),
+        method text check (method in ('venmo', 'cashapp', 'paypal', 'square', 'cash')),
+        total_cents integer not null check (total_cents >= 0),
+        created_at timestamptz not null default now(),
+        buyer_paid_at timestamptz,
+        settled_at timestamptz,
+        unique (stand_id, number)
+      );
+      create index invoices_stand_created on invoices (stand_id, created_at);
+
+      create table invoice_lines (
+        id uuid primary key,
+        stand_id uuid not null references stands(id) on delete cascade,
+        invoice_id uuid not null references invoices(id) on delete cascade,
+        product_id uuid,
+        name text not null,
+        unit_cents integer not null check (unit_cents >= 0),
+        qty integer not null check (qty between 1 and 50),
+        line_no integer not null
+      );
+      create index invoice_lines_invoice on invoice_lines (invoice_id, line_no);
+
+      create table rate_events (
+        bucket text not null,
+        at timestamptz not null default now()
+      );
+      create index rate_events_bucket on rate_events (bucket, at);
+
+      -- Defense in depth: if a hosted data API is ever switched on, anonymous roles see nothing.
+      -- The app connects as the table owner, which RLS does not restrict.
+      alter table stands enable row level security;
+      alter table products enable row level security;
+      alter table invoices enable row level security;
+      alter table invoice_lines enable row level security;
+      alter table rate_events enable row level security;
+    `,
+  },
+];

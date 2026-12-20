@@ -1,0 +1,97 @@
+﻿@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Rutledge Prism, light by default (standards/brand.md).
+   Dark is a section style (.band-dark), not a page theme. */
+
+@theme inline {
+  --font-sans: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-facet: #3b2a75;
+  --color-lilac: #9b7be0;
+  --color-lavender: #c9b6ff;
+  --color-prism-blue: #8fc8ff;
+  --color-prism-mint: #7fe0c3;
+  --color-charcoal: #232326;
+  --color-slate: #5c5a63;
+  --color-mist: #a8a6b0;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+}
+
+:root {
+  --radius: 14px;
+  --background: #f4f2f7; /* off-white */
+  --foreground: #232326; /* charcoal */
+  --card: #ffffff;
+  --card-foreground: #232326;
+  --popover: #ffffff;
+  --popover-foreground: #232326;
+  --primary: #5b3fa8; /* deep purple: white on it is 7.72 */
+  --primary-foreground: #ffffff;
+  --secondary: #c9b6ff; /* lavender: charcoal on it is 8.67 */
+  --secondary-foreground: #232326;
+  --muted: #ebe8f1;
+  --muted-foreground: #5c5a63; /* slate: 6.10 on off-white */
+  --accent: #c9b6ff;
+  --accent-foreground: #232326;
+  --destructive: #b3261e;
+  --border: color-mix(in srgb, #a8a6b0 55%, transparent);
+  --input: color-mix(in srgb, #a8a6b0 55%, transparent);
+  --ring: #7b5ccf;
+  --prism-gradient: linear-gradient(90deg, #7b5ccf, #9b7be0, #8fc8ff, #7fe0c3);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading tracking-tight;
+  }
+}
+
+/* Dark band: hero, footer, showcase. Charcoal surface, off-white text. */
+.band-dark {
+  background: var(--color-charcoal);
+  color: #f4f2f7;
+  --muted-foreground: #a8a6b0; /* 6.53 on charcoal */
+}
+.band-dark a {
+  color: var(--color-lavender); /* 8.67 on charcoal */
+}
+
+/* Gradient is for thin rules and display accents only, never body text. */
+.prism-rule {
+  height: 2px;
+  background: var(--prism-gradient);
+}

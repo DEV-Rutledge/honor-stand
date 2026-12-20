@@ -1,0 +1,139 @@
+import fs from "node:fs";
+import path from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import { addProduct, buyerPage, setVenmoAndCash, startStand } from "./helpers";
+
+// Measures the real rendered colors of every visible piece of text and checks WCAG AA
+// (4.5:1, or 3:1 for large text). Colors are normalized through a canvas so any CSS color
+// syntax (hex, rgb, color-mix, oklch) is read as plain sRGB.
+
+type Row = { page: string; text: string; fg: string; bg: string; ratio: number; need: number };
+
+async function measure(page: Page): Promise<Omit<Row, "page">[]> {
+  return page.evaluate(() => {
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const rgba = (css: string): [number, number, number, number] => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "#000";
+      ctx.fillStyle = css;
+      ctx.fillRect(0, 0, 1, 1);
+      const d = ctx.getImageData(0, 0, 1, 1).data;
+      return [d[0], d[1], d[2], d[3] / 255];
+    };
+    const lum = ([r, g, b]: number[]) => {
+      const f = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const hex = (c: number[]) =>
+      "#" +
+      c
+        .slice(0, 3)
+        .map((n) => n.toString(16).padStart(2, "0"))
+        .join("");
+
+    const backdrop = (el: Element): number[] | "image" => {
+      for (let e: Element | null = el; e; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.backgroundImage !== "none") return "image";
+        const c = rgba(cs.backgroundColor);
+        if (c[3] > 0.99) return c;
+      }
+      return [255, 255, 255, 1];
+    };
+
+    const out: { text: string; fg: string; bg: string; ratio: number; need: number }[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent?.trim();
+      const el = n.parentElement;
+      if (!text || !el || ["SCRIPT", "STYLE", "NOSCRIPT"].includes(el.tagName)) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === "hidden" || cs.display === "none" || el.getClientRects().length === 0)
+        continue;
+      const bg = backdrop(el);
+      if (bg === "image") continue; // text is never placed on the gradient (brand rule)
+      const fgc = rgba(cs.color);
+      const l1 = lum(fgc);
+      const l2 = lum(bg);
+      const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      const size = parseFloat(cs.fontSize);
+      const bold = parseInt(cs.fontWeight, 10) >= 700;
+      const large = size >= 24 || (size >= 18.66 && bold);
+      out.push({
+        text: text.slice(0, 40),
+        fg: hex(fgc),
+        bg: hex(bg),
+        ratio: Math.round(ratio * 100) / 100,
+        need: large ? 3 : 4.5,
+      });
+    }
+    return out;
+  });
+}
+
+test("all text meets WCAG AA contrast (criterion 12)", async ({ page, browser, baseURL }, info) => {
+  test.setTimeout(90_000);
+  const { slug } = await startStand(page, "Contrast Stand");
+  await addProduct(page, "Eggs", "6", "0");
+  await addProduct(page, "Honey", "12");
+  await setVenmoAndCash(page, "contrast-stand");
+  const buyer = await buyerPage(browser, baseURL);
+  await buyer.goto(`/s/${slug}`);
+  await buyer.getByRole("button", { name: "Add Honey" }).click();
+  await buyer.getByRole("button", { name: "Check out" }).click();
+  await expect(buyer.getByTestId("invoice-number")).toBeVisible();
+  const invoiceUrl = buyer.url();
+  await buyer.getByRole("button", { name: /with Cash/ }).click();
+
+  const all: Row[] = [];
+  const add = async (name: string, p: Page) => {
+    for (const r of await measure(p)) all.push({ page: name, ...r });
+  };
+  await add("invoice (choosing cash)", buyer);
+  await buyer.getByRole("button", { name: "I put cash in the box" }).click();
+  await expect(buyer.getByTestId("receipt")).toBeVisible();
+  await add("receipt", buyer);
+  await buyer.goto(`/s/${slug}`);
+  await add("stand page", buyer);
+  for (const [name, url] of [
+    ["home", "/"],
+    ["sales", "/manage"],
+    ["products", "/manage/products"],
+    ["payments", "/manage/payments"],
+    ["print labels", "/manage/print"],
+    ["settings", "/manage/settings"],
+  ] as const) {
+    await page.goto(url);
+    await add(name, page);
+  }
+  void invoiceUrl;
+  expect(all.length).toBeGreaterThan(40);
+  const failures = all.filter((r) => r.ratio < r.need);
+  expect(failures, JSON.stringify(failures, null, 2)).toEqual([]);
+
+  if (process.env.EVIDENCE && info.project.name === "desktop-1280") {
+    const pairs = new Map<string, Row & { count: number }>();
+    for (const r of all) {
+      const k = `${r.fg}|${r.bg}|${r.need}`;
+      pairs.set(k, { ...r, count: (pairs.get(k)?.count ?? 0) + 1 });
+    }
+    const rows = [...pairs.values()].sort((a, b) => a.ratio - b.ratio);
+    const md = [
+      "# Contrast report (measured in the browser)",
+      "",
+      `${all.length} text runs across owner and buyer pages. Lowest ratio first. Need 4.5, or 3 for large text.`,
+      "",
+      "| Text color | Background | Ratio | Needs | Runs | Example |",
+      "|---|---|---|---|---|---|",
+      ...rows.map(
+        (r) =>
+          `| ${r.fg} | ${r.bg} | ${r.ratio} | ${r.need} | ${r.count} | ${r.text.replace(/\|/g, "/")} |`,
+      ),
+      "",
+      "Result: every text run passes.",
+    ].join("\n");
+    const dir = path.join(__dirname, "..", "..", ".factory", "evidence");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "contrast-report.md"), md + "\n");
+  }
+});
