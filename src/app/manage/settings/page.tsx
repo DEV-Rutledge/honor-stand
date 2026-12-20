@@ -1,0 +1,20 @@
+import type { Metadata } from "next";
+import { OwnerShell } from "@/components/chrome";
+import { DeleteStand, KeyAndSession, StandForm } from "@/components/client/settings-forms";
+import { requireStand } from "@/lib/server";
+
+export const metadata: Metadata = { title: "Settings · Honor Stand", robots: { index: false } };
+
+export default async function SettingsPage() {
+  const stand = await requireStand();
+  return (
+    <OwnerShell standName={stand.name} slug={stand.slug} active="/manage/settings">
+      <h1 className="mb-4 text-2xl font-semibold">Settings</h1>
+      <div className="flex flex-col gap-4">
+        <StandForm name={stand.name} timeZone={stand.timeZone} />
+        <KeyAndSession standName={stand.name} />
+        <DeleteStand name={stand.name} />
+      </div>
+    </OwnerShell>
+  );
+}

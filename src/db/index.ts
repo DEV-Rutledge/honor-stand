@@ -59,10 +59,13 @@ async function connect(url: string): Promise<Db> {
   // prepare: false works behind transaction-mode poolers (Neon, Supabase pooler).
   const sql = postgres(url, { prepare: false, max: 5, idle_timeout: 20 });
   type Unsafe = { unsafe(text: string, params?: never[]): Promise<unknown> };
-  const wrap = (q: Unsafe, begin?: (fn: (tx: Unsafe) => Promise<unknown>) => Promise<unknown>): Db => ({
-    query: async <T,>(text: string, params: unknown[] = []) =>
+  const wrap = (
+    q: Unsafe,
+    begin?: (fn: (tx: Unsafe) => Promise<unknown>) => Promise<unknown>,
+  ): Db => ({
+    query: async <T>(text: string, params: unknown[] = []) =>
       (await q.unsafe(text, params as never[])) as T[],
-    transaction: <T,>(fn: (tx: Db) => Promise<T>) =>
+    transaction: <T>(fn: (tx: Db) => Promise<T>) =>
       begin ? (begin((tx) => fn(wrap(tx))) as Promise<T>) : fn(wrap(q)),
   });
   return wrap(sql as unknown as Unsafe, (fn) => sql.begin((tx) => fn(tx as unknown as Unsafe)));

@@ -1,0 +1,109 @@
+import Link from "next/link";
+
+export function PublicHeader({ children }: { children?: React.ReactNode }) {
+  return (
+    <header>
+      <div className="band-dark px-5 py-8 md:py-12">
+        <div className="mx-auto max-w-3xl">
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-lavender"
+          >
+            Honor Stand
+          </Link>
+          {children}
+        </div>
+      </div>
+      <div className="prism-rule" />
+    </header>
+  );
+}
+
+export function Footer() {
+  return (
+    <footer className="band-dark mt-auto px-5 py-8 print:hidden">
+      <div className="mx-auto max-w-3xl text-sm text-muted-foreground">
+        Free and open source. Built by Ryan at{" "}
+        <a className="underline underline-offset-4" href="https://rutledgelogic.com">
+          Rutledge Logic
+        </a>
+        .{" "}
+        <a
+          className="underline underline-offset-4"
+          href="https://github.com/DEV-Rutledge/honor-stand"
+        >
+          Source on GitHub
+        </a>
+        .
+      </div>
+    </footer>
+  );
+}
+
+const TABS = [
+  { href: "/manage", label: "Sales" },
+  { href: "/manage/products", label: "Products" },
+  { href: "/manage/payments", label: "Payments" },
+  { href: "/manage/print", label: "Print" },
+  { href: "/manage/settings", label: "Settings" },
+] as const;
+
+export function OwnerShell({
+  standName,
+  slug,
+  active,
+  children,
+}: {
+  standName: string;
+  slug: string;
+  active: (typeof TABS)[number]["href"];
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <header className="print:hidden">
+        <div className="band-dark px-5 pt-5 pb-3">
+          <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <div className="min-w-0">
+              <p className="text-sm text-muted-foreground">Honor Stand</p>
+              <p className="truncate text-xl font-semibold">{standName}</p>
+            </div>
+            <a
+              className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+              href={`/s/${slug}`}
+            >
+              View stand page
+            </a>
+          </div>
+        </div>
+        <div className="prism-rule" />
+        <nav aria-label="Manage" className="border-b bg-card">
+          <ul className="mx-auto grid max-w-3xl grid-cols-5">
+            {TABS.map((t) => (
+              <li key={t.href}>
+                <Link
+                  href={t.href}
+                  aria-current={active === t.href ? "page" : undefined}
+                  className={`flex min-h-12 items-center justify-center px-1 text-sm font-medium ${
+                    active === t.href
+                      ? "border-b-2 border-primary text-primary"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  {t.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-6">{children}</main>
+      <Footer />
+    </>
+  );
+}
+
+export const card = "rounded-lg border bg-card p-4 text-card-foreground";
+export const input =
+  "block w-full min-h-11 rounded-md border border-input bg-card px-3 text-base focus-visible:outline-2 focus-visible:outline-ring";
+export const label = "mb-1 block text-sm font-medium";

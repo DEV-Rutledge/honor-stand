@@ -49,3 +49,6 @@ next-env.d.ts
 
 # local in-process database
 /.pglite*
+
+# local-only Playwright override
+pw.local.config.ts
