@@ -33,7 +33,10 @@ export default function Home() {
           go straight to your own Venmo, Cash App, PayPal or Square.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/start" className={buttonVariants({ size: "lg" })}>
+          <Link
+            href="/start"
+            className={`${buttonVariants({ size: "lg" })} text-primary-foreground!`}
+          >
             Start your stand
           </Link>
           <Link

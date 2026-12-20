@@ -1,0 +1,9 @@
+{
+  "name": "Honor Stand",
+  "type": "app",
+  "pitch": "A free checkout for honor stands: buyers scan, see today's prices and pay you directly. Every sale is a numbered invoice.",
+  "screenshot": "docs/screenshot.png",
+  "download": null,
+  "app_url": "https://honorstand.rutledgelogic.com",
+  "tags": ["farm-stand", "honor-system", "payments", "invoices", "qr-codes"]
+}

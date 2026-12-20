@@ -94,13 +94,11 @@ test("the sign has a title line, tagline, footer, logo, colors and sizes (criter
     .setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: PNG_1PX });
   await expect(page.getByText("Logo added.")).toBeVisible();
   await expect(sign.locator("img")).toHaveAttribute("src", /\/api\/logo\//);
-  await page
-    .getByLabel("Logo (PNG, JPG or WebP, up to 300 KB)")
-    .setInputFiles({
-      name: "evil.png",
-      mimeType: "image/png",
-      buffer: Buffer.from("<svg onload=alert(1)>"),
-    });
+  await page.getByLabel("Logo (PNG, JPG or WebP, up to 300 KB)").setInputFiles({
+    name: "evil.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("<svg onload=alert(1)>"),
+  });
   await expect(page.getByText("Use a PNG, JPG or WebP image")).toBeVisible();
 
   await page.getByRole("button", { name: "Save sign" }).click();
