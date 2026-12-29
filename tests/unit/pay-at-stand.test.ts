@@ -1,6 +1,11 @@
 import Stripe from "stripe";
 import { afterEach, describe, expect, it } from "vitest";
-import { constructWebhookEvent, setStripeForTests, type StripePort } from "@/lib/stripe";
+import {
+  constructWebhookEvent,
+  setStripeForTests,
+  webhookSecret,
+  type StripePort,
+} from "@/lib/stripe";
 import { CARD_MINIMUM_CENTS, PAY_DEFAULTS } from "@/lib/pay-defaults";
 import {
   canOfferCard,
@@ -31,6 +36,7 @@ import { dailyTally } from "@/services/tally";
 import { saveStockCounts, stockCountsForDay } from "@/services/stock-counts";
 import { createStand, updatePayments } from "@/services/stands";
 import { handleStripeEvent } from "@/services/webhook";
+import { POST as stripeWebhook } from "@/app/api/stripe/webhook/route";
 import { freshDb } from "./db";
 
 function fakeStripe(): StripePort & {
@@ -293,6 +299,40 @@ describe("webhook verification and confirmation", () => {
     const header = stripe.webhooks.generateTestHeaderString({ payload: raw, secret });
     return { raw, header };
   }
+
+  it("fails safe when STRIPE_WEBHOOK_SECRET is missing", () => {
+    const prev = process.env.STRIPE_WEBHOOK_SECRET;
+    const prevMock = process.env.STRIPE_MOCK;
+    const prevE2e = process.env.E2E;
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+    delete process.env.STRIPE_MOCK;
+    delete process.env.E2E;
+    expect(webhookSecret()).toBeNull();
+    if (prev !== undefined) process.env.STRIPE_WEBHOOK_SECRET = prev;
+    if (prevMock !== undefined) process.env.STRIPE_MOCK = prevMock;
+    if (prevE2e !== undefined) process.env.E2E = prevE2e;
+  });
+
+  it("webhook route returns 503 and does not crash when the secret is missing", async () => {
+    const prev = process.env.STRIPE_WEBHOOK_SECRET;
+    const prevMock = process.env.STRIPE_MOCK;
+    const prevE2e = process.env.E2E;
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+    delete process.env.STRIPE_MOCK;
+    delete process.env.E2E;
+    const res = await stripeWebhook(
+      new Request("https://honorstand.test/api/stripe/webhook", {
+        method: "POST",
+        body: "{}",
+      }),
+    );
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toMatch(/STRIPE_WEBHOOK_SECRET/);
+    if (prev !== undefined) process.env.STRIPE_WEBHOOK_SECRET = prev;
+    if (prevMock !== undefined) process.env.STRIPE_MOCK = prevMock;
+    if (prevE2e !== undefined) process.env.E2E = prevE2e;
+  });
 
   it("rejects a missing or bad signature", () => {
     const { raw } = signed({ id: "evt_1", type: "ping", livemode: false, data: { object: {} } });

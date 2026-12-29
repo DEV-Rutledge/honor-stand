@@ -18,7 +18,7 @@ This change adds **pay at the stand**: one-step card/wallet checkout on the farm
 1. **Migration and Stripe foundation.** Additive migration `002_pay_at_stand`. Server-only Stripe client. Card features stay hidden when test keys are missing. `scripts/migrate.ts` now exists for `npm run db:migrate`.
 2. **Owner Connect.** `/manage/payments` has one **Connect Stripe** button, Stripe-hosted Account Links, status, **Finish setting up Stripe**, card on/off toggle, and **Disconnect Stripe**. Disconnect does not delete anything in Stripe.
 3. **Buyer one-step pay.** If card is ready and the total is at least $0.50, the cart bar primary button is **Pay $X** and goes straight to hosted Checkout on the connected account. **I'll pay another way** keeps the v1 invoice page.
-4. **Webhook and return check.** `POST /api/stripe/webhook` verifies `Stripe-Signature` on the raw body. Paid sessions mark the invoice Received. The return page can confirm if the webhook is late. Confirmation is idempotent and never touches stock.
+4. **Webhook and return check.** `POST /api/stripe/webhook` verifies `Stripe-Signature` on the raw body. Paid sessions mark the invoice Received. The return page can confirm if the webhook is late. Confirmation is idempotent and never touches stock. If `STRIPE_WEBHOOK_SECRET` is missing, the route returns 503 and the rest of the app still builds and runs.
 5. **Saved card.** Stripe Link stays on in Checkout. Optional **Save my card for next time** creates a Customer on that stand's connected account and a hashed buyer cookie. A saved card never crosses stands.
 6. **Daily tally.** `/manage` shows Expected, Received, Short, waiting/unclaimed/not received, item match, flags, and an end-of-day count for tracked stock. CSV adds `confirmed_by` and `paid_amount`.
 7. **Docs and evidence.** README setup (env var names only), `.env.example`, screenshots, this handoff.
@@ -51,29 +51,41 @@ That is **one Honor Stand pay tap** after the cart is built. Wallets appear on S
 - Added `stand_stripe.card_offered` so the agreed card toggle can hide checkout without disconnecting.
 - Shortfall copy: current short is Expected − Received. "If waiting payments don't arrive" uses that same current shortfall. "If they do" uses Expected − Received − Waiting. The issue formula for the waiting-don't-arrive line was Expected − Received − Waiting, which is the best case, not the worst case.
 - Onboarding is Account Links, not OAuth, so there is no OAuth redirect URI.
-- `NEXT_PUBLIC_APP_URL` is optional; return URLs use the request origin.
+- `NEXT_PUBLIC_APP_URL` is not used; return URLs use the request origin.
 - CI and local e2e mock Stripe (`STRIPE_MOCK=1` with `E2E=1`). No network calls to Stripe in tests.
 - End-of-day count UI lives on the sales page, only for products with stock tracking.
 
 ## Open issues / known gaps
 
-- Real Stripe test-mode onboarding, wallets, and webhooks still need Ryan's platform setup. Automated tests use the mock.
+- Ryan has set `STRIPE_SECRET_KEY` on Vercel Production and Preview and is turning on Connect. `STRIPE_WEBHOOK_SECRET` is added after merge. Until then the webhook route returns 503 and the app still builds and runs. Return-page confirmation can still mark a card payment Received.
+- Automated tests use the mock. Real wallets and Connect webhooks still need the post-merge webhook setup.
 - Refunds stay in the farmer's Stripe Dashboard.
 - Farmer-side Tap to Pay / Terminal is out of scope.
 - Saved-card prefill depends on Stripe Checkout + a Customer on the connected account; Link also covers returning buyers without the checkbox.
 - If Checkout Session create fails after the invoice exists, the buyer is sent to the invoice page to pay another way.
 
-## What Ryan still does (himself)
+## Env vars (names only, never values)
 
-Env vars (names only): `DATABASE_URL`, `STRIPE_SECRET_KEY` (test), `STRIPE_WEBHOOK_SECRET`. Optional: `NEXT_PUBLIC_APP_URL`, and the `PAY_*` overrides above.
+| Name | Needed? | Vercel environments |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes, for the app to serve requests | Production, Preview (already set for v1) |
+| `STRIPE_SECRET_KEY` | Yes, to offer card checkout (test mode) | Production, Preview (Ryan already set) |
+| `STRIPE_WEBHOOK_SECRET` | Yes, after merge, for webhook confirmation | Production, Preview. Add after the Connect webhook exists. Missing secret: webhook returns 503; build and startup do not crash. |
+| `NEXT_PUBLIC_APP_URL` | No | Not used. Return URLs use the request origin. |
+| Connect client id | No | Account Links, not OAuth. |
+| Stripe publishable key | No | Hosted Checkout is a server redirect. |
+| `PAY_SAVE_CARD`, `PAY_CHECKOUT_EXPIRES_MINUTES`, `PAY_STRIPE_OVERRIDES_NOT_RECEIVED`, `PAY_CARD_TOGGLE` | No | Optional overrides on Production and Preview. Unset uses `src/lib/pay-defaults.ts`. |
+| `STRIPE_MOCK`, `E2E` | CI / local e2e only | Do not set on Vercel. |
+
+## What Ryan still does (himself)
 
 Stripe test-mode setup:
 
-1. Create or use a Stripe platform account and turn on Connect, in test mode.
-2. Put the test secret key and webhook secret in Vercel (and locally). Never commit them.
-3. Add a Connect webhook at `https://honorstand.rutledgelogic.com/api/stripe/webhook`, scope **Connected accounts**, events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `account.updated`, `account.application.deauthorized`.
+1. Honor Stand has its own Stripe test-mode sandbox. Finish turning on Connect.
+2. `STRIPE_SECRET_KEY` is already on Vercel Production and Preview. Never commit or paste values.
+3. After merge, add a Connect webhook at `https://honorstand.rutledgelogic.com/api/stripe/webhook`, scope **Connected accounts**, events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `account.updated`, `account.application.deauthorized`. Then set `STRIPE_WEBHOOK_SECRET` on Production and Preview. If Preview deployments should receive webhooks too, add a second endpoint for that preview URL.
 4. Set Connect branding for the hosted onboarding screens.
-5. Connect a test account from `/manage/payments` and pay with Stripe test cards (for example `ACCT-000015`).
+5. Connect a test account from `/manage/payments` and pay with Stripe test cards (for example `4242424242424242`).
 6. Live mode is a separate yes.
 
 Account Link return: `/manage/payments?stripe=return`. Refresh: `/api/manage/stripe/refresh`.
@@ -81,7 +93,7 @@ Account Link return: `/manage/payments?stripe=return`. Refresh: `/api/manage/str
 ## Next steps
 
 1. Ryan reviews the PR. Do not merge, push to `main`, or change Vercel/Neon/DNS from this work.
-2. After merge (Ryan only): set env vars, register the Connect webhook, run a test-mode connected account through onboarding and a test card.
+2. After merge (Ryan only): register the Connect webhook, set `STRIPE_WEBHOOK_SECRET`, run a test-mode connected account through onboarding and a test card.
 3. If `type=standard` is unavailable on the new platform, confirm the controller fallback in Stripe logs and note it.
 
 ## Where inputs live

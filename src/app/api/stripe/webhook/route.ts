@@ -8,7 +8,15 @@ const MAX_BODY = 256_000;
 /** Stripe Connect webhook. No same-origin check: Stripe is not this site. Signature is required. */
 export async function POST(req: Request) {
   const secret = webhookSecret();
-  if (!secret) return NextResponse.json({ error: "Webhook isn't configured" }, { status: 503 });
+  if (!secret) {
+    return NextResponse.json(
+      {
+        error:
+          "STRIPE_WEBHOOK_SECRET is not set. Card checkout still works; this endpoint will accept events after the secret is added.",
+      },
+      { status: 503 },
+    );
+  }
   const raw = await req.text();
   if (raw.length > MAX_BODY) return NextResponse.json({ error: "Too large" }, { status: 413 });
   let event;
