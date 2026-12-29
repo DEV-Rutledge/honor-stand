@@ -184,4 +184,30 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
          and is_demo = true;
     `,
   },
+  {
+    name: "006_feedback_mascot",
+    sql: `
+      create table feedback (
+        id uuid primary key,
+        stand_id uuid references stands(id) on delete set null,
+        stand_name text,
+        source text not null default 'owner' check (source in ('owner', 'buyer')),
+        kind text not null check (kind in ('idea', 'problem', 'praise')),
+        tier_pref text not null default 'unsure' check (tier_pref in ('free', 'pro', 'unsure')),
+        message text not null check (char_length(message) between 3 and 2000),
+        page_path text check (page_path is null or char_length(page_path) <= 100),
+        contact_ok boolean not null default false,
+        contact text check (contact is null or char_length(contact) <= 120),
+        status text not null default 'new'
+          check (status in ('new', 'reviewing', 'planned_free', 'planned_pro', 'declined', 'shipped')),
+        admin_note text not null default '' check (char_length(admin_note) <= 2000),
+        created_at timestamptz not null default now(),
+        updated_at timestamptz not null default now(),
+        check (contact_ok or contact is null)
+      );
+      create index feedback_status_created on feedback (status, created_at desc);
+      create index feedback_stand on feedback (stand_id);
+      alter table feedback enable row level security;
+    `,
+  },
 ];
