@@ -6,6 +6,7 @@ import {
   parseBranding,
   type Branding,
 } from "@/lib/branding";
+import { asJsonObject } from "@/lib/json";
 import { hashKey, keyMatches, newId, newOwnerKey, slugFor } from "@/lib/keys";
 import { EMPTY_PAYMENTS, paymentsSchema, type Payments } from "@/lib/payments";
 import { parseLiveSettings, type LiveSettings } from "@/lib/live";
@@ -53,8 +54,8 @@ const COLS =
   "id, slug, name, time_zone, payments, sign, branding, logo is not null as has_logo, is_demo, setup, sign_photo is not null as has_sign_photo, sign_photo_updated_at, live_version, live_changed_at, live";
 
 function toStand(r: Row): Stand {
-  const p = paymentsSchema.safeParse(r.payments);
-  const s = signSchema.safeParse(r.sign);
+  const p = paymentsSchema.safeParse(asJsonObject(r.payments));
+  const s = signSchema.safeParse(asJsonObject(r.sign));
   const photoAt = r.sign_photo_updated_at;
   return {
     id: r.id,
@@ -108,9 +109,9 @@ export async function createStand(
       name,
       validTimeZone(input.timeZone),
       hashKey(ownerKey),
-      JSON.stringify(EMPTY_PAYMENTS),
-      JSON.stringify(defaultSign(name)),
-      JSON.stringify({}),
+      EMPTY_PAYMENTS,
+      defaultSign(name),
+      {},
     ],
   );
   return { stand: toStand(rows[0]!), ownerKey };
@@ -154,13 +155,13 @@ export async function updateStandName(db: Db, standId: string, name: string, tim
 
 export async function updatePayments(db: Db, standId: string, input: unknown): Promise<Payments> {
   const p = paymentsSchema.parse(input);
-  await db.query("update stands set payments = $2 where id = $1", [standId, JSON.stringify(p)]);
+  await db.query("update stands set payments = $2 where id = $1", [standId, p]);
   return p;
 }
 
 export async function updateSign(db: Db, standId: string, input: unknown): Promise<Sign> {
   const s = signSchema.parse(input);
-  await db.query("update stands set sign = $2 where id = $1", [standId, JSON.stringify(s)]);
+  await db.query("update stands set sign = $2 where id = $1", [standId, s]);
   return s;
 }
 
@@ -189,8 +190,8 @@ export async function saveBranding(db: Db, stand: Stand, input: unknown): Promis
   await db.query("update stands set name = $2, branding = $3, sign = $4 where id = $1", [
     stand.id,
     standNameSchema.parse(b.name),
-    JSON.stringify(branding),
-    JSON.stringify(sign),
+    branding,
+    sign,
   ]);
   return (await standById(db, stand.id))!;
 }
@@ -211,7 +212,7 @@ export async function resetBranding(db: Db, stand: Stand): Promise<Stand> {
             sign_photo_type = null,
             sign_photo_updated_at = null
       where id = $1`,
-    [stand.id, JSON.stringify(DEFAULT_SAVED_BRANDING), JSON.stringify(sign)],
+    [stand.id, DEFAULT_SAVED_BRANDING, sign],
   );
   return (await standById(db, stand.id))!;
 }

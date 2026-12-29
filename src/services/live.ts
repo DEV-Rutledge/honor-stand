@@ -24,7 +24,7 @@ export async function saveLiveSettings(
 ): Promise<LiveSettings> {
   const next = liveSettingsSchema.parse(input);
   await db.transaction(async (tx) => {
-    await tx.query("update stands set live = $2 where id = $1", [standId, JSON.stringify(next)]);
+    await tx.query("update stands set live = $2 where id = $1", [standId, next]);
     await bumpLiveVersion(tx, standId);
   });
   return next;

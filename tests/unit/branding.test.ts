@@ -29,6 +29,30 @@ describe("existing stands keep today's look until branding is saved", () => {
   it("treats empty branding as unsaved", () => {
     expect(parseBranding({})).toMatchObject({ saved: false });
     expect(brandingSaved(EMPTY_BRANDING)).toBe(false);
+    expect(
+      parseBranding(
+        JSON.stringify({
+          preset: "stand-green",
+          primary: "#2f5d3a",
+          accent: "#b23a2a",
+          surface: "#f6f0e1",
+          saved: true,
+        }),
+      ),
+    ).toMatchObject({ saved: true, preset: "stand-green", primary: "#2f5d3a" });
+    expect(
+      parseBranding(
+        JSON.stringify(
+          JSON.stringify({
+            preset: "barn-red",
+            primary: "#7a1f1f",
+            accent: "#f3d98b",
+            surface: "#f6f0e1",
+            saved: true,
+          }),
+        ),
+      ),
+    ).toMatchObject({ saved: true, preset: "barn-red" });
   });
 
   it("resolves unsaved stands to the legacy Prism look", () => {
@@ -181,7 +205,8 @@ describe("migration 003_stand_branding", () => {
     await db.query(
       "create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())",
     );
-    for (const m of MIGRATIONS.filter((x) => x.name !== "003_stand_branding")) {
+    const brandingAt = MIGRATIONS.findIndex((x) => x.name === "003_stand_branding");
+    for (const m of MIGRATIONS.slice(0, brandingAt)) {
       for (const stmt of m.sql
         .split(/;\s*$/m)
         .map((s) => s.trim())

@@ -45,8 +45,13 @@ test("saved branding shows on the buyer page, receipt, tally and sign", async ({
   await page.goto("/manage/branding");
   await expect(page.getByRole("heading", { name: "Make this stand yours" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Logo design · coming soon" })).toBeDisabled();
+  await expect(page.getByTestId("preview-buyer")).toBeVisible();
+  await expect(page.getByTestId("unsaved-branding")).toHaveText("Unsaved changes");
+  await buyer.goto(`/s/${slug}`);
+  await expect(buyer.locator(".band-dark")).toBeVisible();
   await page.getByLabel("Tagline (optional)").fill("Picked this morning");
   await page.getByRole("button", { name: "Barn red" }).click();
+  await expect(page.getByRole("button", { name: "Save branding" })).toBeEnabled();
   await page.getByLabel("Different tagline on the sign").check();
   await page.getByLabel("Sign tagline").fill("Scan at the gate");
   await page
@@ -55,6 +60,8 @@ test("saved branding shows on the buyer page, receipt, tally and sign", async ({
   await expect(page.getByText("Logo added.")).toBeVisible();
   await page.getByRole("button", { name: "Save branding" }).click();
   await expect(page.getByText("Branding saved.")).toBeVisible();
+  await expect(page.getByTestId("unsaved-branding")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save branding" })).toBeDisabled();
   await page.getByLabel("Sign photo (optional, print only)").setInputFiles({
     name: "stand.png",
     mimeType: "image/png",
@@ -67,6 +74,7 @@ test("saved branding shows on the buyer page, receipt, tally and sign", async ({
   await expect(buyer.getByTestId("powered-by")).toBeVisible();
   await expect(buyer.getByTestId("payment-trust")).toBeVisible();
   await expect(buyer.locator(".band-dark")).toHaveCount(0);
+  await expect(buyer.locator(".brand-stripe")).toBeVisible();
   const add = buyer.getByRole("button", { name: "Add Eggs" });
   const box = await add.boundingBox();
   expect(box!.height).toBeGreaterThanOrEqual(56);
@@ -87,6 +95,7 @@ test("saved branding shows on the buyer page, receipt, tally and sign", async ({
   await expect(sign).toContainText("Scan at the gate");
   await expect(sign).not.toContainText("Picked this morning");
   await expect(sign).toContainText("Powered by Honor Stand");
+  await expect(sign).toHaveCSS("background-color", "rgb(122, 31, 31)");
   await expect(sign.locator("[data-sign-photo]")).toBeVisible();
   await page.goto("/manage/branding");
   await page.getByRole("button", { name: "Remove photo" }).click();

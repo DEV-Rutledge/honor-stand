@@ -58,6 +58,13 @@ describe("live settings and share text", () => {
     expect(parseLiveSettings(null)).toEqual(DEFAULT_LIVE);
   });
 
+  it("reads live settings stored as a jsonb string", () => {
+    expect(parseLiveSettings('{"showCounts":false,"closed":true}')).toEqual({
+      showCounts: false,
+      closed: true,
+    });
+  });
+
   it("writes SMS text for open, sold-out and closed stands", () => {
     const url = "https://example.test/s/farm/today?v=3";
     expect(

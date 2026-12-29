@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { asJsonObject } from "./json";
 import { formatCents } from "./money";
 
 type Stocked = { stock: number | null; soldOut: boolean };
@@ -21,7 +22,7 @@ export type LiveSettings = z.infer<typeof liveSettingsSchema>;
 export const DEFAULT_LIVE: LiveSettings = { showCounts: true, closed: false };
 
 export function parseLiveSettings(raw: unknown): LiveSettings {
-  const parsed = liveSettingsSchema.safeParse(raw ?? {});
+  const parsed = liveSettingsSchema.safeParse(asJsonObject(raw ?? {}));
   return parsed.success ? parsed.data : DEFAULT_LIVE;
 }
 

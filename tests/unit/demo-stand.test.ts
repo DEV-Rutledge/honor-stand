@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_CARD_REFUSED, DEMO_SLUG, DEMO_STAND_NAME } from "@/lib/demo";
+import { MIGRATIONS } from "@/db/migrations";
+import { PGlite } from "@electric-sql/pglite";
+import { fromPglite } from "@/db";
+import { DEMO_CARD_REFUSED, DEMO_SLUG, DEMO_STAND_NAME, DEMO_TAGLINE } from "@/lib/demo";
 import { setStripeForTests } from "@/lib/stripe";
 import { payCart, startCheckout } from "@/services/checkout";
 import { seedDemoStand } from "@/services/demo";
@@ -16,7 +19,7 @@ describe("demo stand", () => {
     expect(stand?.isDemo).toBe(true);
     expect(stand?.branding.saved).toBe(true);
     expect(stand?.branding.preset).toBe("stand-green");
-    expect(stand?.sign.tagline).toBe("Fresh from our farm");
+    expect(stand?.sign.tagline).toBe(DEMO_TAGLINE);
     const products = await listProducts(db, stand!.id);
     expect(products.map((p) => p.name)).toEqual([
       "Eggs (dozen)",
@@ -94,5 +97,87 @@ describe("demo stand", () => {
     expect(kept?.id).toBe(stand.id);
     expect(kept?.isDemo).toBe(false);
     expect(kept?.name).toBe("Farmer Sunny");
+  });
+
+  it("updates an existing unbranded demo row and leaves other stands alone", async () => {
+    const db = await freshDb();
+    const demo = (await standBySlug(db, DEMO_SLUG))!;
+    await db.query("update stands set branding = $2, sign = $3 where id = $1", [
+      demo.id,
+      {},
+      { ...demo.sign, tagline: "" },
+    ]);
+    const { stand: other } = await createStand(db, {
+      name: "Neighbor Stand",
+      timeZone: "UTC",
+      clientId: "neighbor-1",
+    });
+    await db.query("update stands set branding = $2 where id = $1", [
+      other.id,
+      { preset: "barn-red", primary: "#7a1f1f", accent: "#f3d98b", surface: "#f6f0e1", saved: true },
+    ]);
+
+    await seedDemoStand(db);
+    await seedDemoStand(db);
+
+    const refreshed = (await standBySlug(db, DEMO_SLUG))!;
+    expect(refreshed.isDemo).toBe(true);
+    expect(refreshed.branding.saved).toBe(true);
+    expect(refreshed.branding.preset).toBe("stand-green");
+    expect(refreshed.branding.primary).toBe("#2f5d3a");
+    expect(refreshed.sign.tagline).toBe(DEMO_TAGLINE);
+
+    const kept = (await standBySlug(db, other.slug))!;
+    expect(kept.branding.preset).toBe("barn-red");
+    expect(kept.branding.saved).toBe(true);
+    expect(kept.isDemo).toBe(false);
+  });
+
+  it("migration 005 brands an existing unbranded demo row only", async () => {
+    const pg = new PGlite();
+    const db = fromPglite(pg as never);
+    await db.query(
+      "create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())",
+    );
+    const demoAt = MIGRATIONS.findIndex((x) => x.name === "005_demo_stand_branding");
+    for (const m of MIGRATIONS.slice(0, demoAt)) {
+      for (const stmt of m.sql
+        .split(/;\s*$/m)
+        .map((s) => s.trim())
+        .filter(Boolean))
+        await db.query(stmt);
+      await db.query("insert into schema_migrations (name) values ($1)", [m.name]);
+    }
+    await db.query(
+      `insert into stands (id, slug, name, time_zone, owner_key_hash, payments, sign, branding, is_demo, setup)
+       values
+         ('8f3c1a20-7b64-4d2e-9c11-5a6b7c8d9e01', 'sunny-acres', 'Sunny Acres Farm Stand', 'America/Chicago', 'hash', '{}', $1, '{}', true, '{}'),
+         ('11111111-1111-1111-1111-111111111111', 'other-stand', 'Other Stand', 'America/Chicago', 'hash', '{}', $2, $3, false, '{}')`,
+      [
+        { title: "Sunny Acres Farm Stand", tagline: "", footer: "", bg: "#ffffff", fg: "#111111" },
+        { title: "Other Stand", tagline: "Keep me", footer: "", bg: "#ffffff", fg: "#111111" },
+        { preset: "barn-red", primary: "#7a1f1f", accent: "#f3d98b", surface: "#f6f0e1", saved: true },
+      ],
+    );
+
+    const migration = MIGRATIONS[demoAt]!;
+    const stmts = migration.sql
+      .split(/;\s*$/m)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const stmt of stmts) await db.query(stmt);
+    for (const stmt of stmts) await db.query(stmt);
+
+    const demo = await db.query<{ branding: { saved?: boolean; preset?: string }; sign: { tagline?: string }; is_demo: boolean }>(
+      "select branding, sign, is_demo from stands where slug = 'sunny-acres'",
+    );
+    const other = await db.query<{ branding: { preset?: string }; sign: { tagline?: string } }>(
+      "select branding, sign from stands where slug = 'other-stand'",
+    );
+    expect(demo[0]!.is_demo).toBe(true);
+    expect(demo[0]!.branding).toMatchObject({ saved: true, preset: "stand-green" });
+    expect(demo[0]!.sign.tagline).toBe(DEMO_TAGLINE);
+    expect(other[0]!.branding.preset).toBe("barn-red");
+    expect(other[0]!.sign.tagline).toBe("Keep me");
   });
 });

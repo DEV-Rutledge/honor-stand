@@ -214,6 +214,32 @@ PR: https://github.com/DEV-Rutledge/honor-stand/pull/11 (draft, against `main`).
 1. Ryan reviews the draft PR. Do not merge, push to `main`, or deploy without his yes.
 2. After deploy, run one Stripe test-mode checkout and screenshot `/s/sunny-acres`.
 
+## 2026-12-29 — Demo branding, pay-bar clearance, and saved branding not showing
+
+Draft PR against `main` after PR #11 merged at `e78cc58`. **Do not merge or deploy without Ryan's yes.**
+
+### Production diagnosis
+
+Ryan's stand `/s/sunny-acres-78smt` and the demo `/s/sunny-acres` both rendered the default Prism look (dark header, purple buttons, tagline "Add what you took, then check out."). The Branding tab preview showed Stand green / barn colors. The sign photo on Ryan's stand was saved. Responses were `no-store` with `x-vercel-cache: MISS`. Buyer, receipt, tally, and print pages still call `resolveBrand`. PR #11 did not drop #6's brand wiring, and this was not a cache problem.
+
+**Root cause: saved, but not read.** The app `JSON.stringify`s jsonb values, then postgres.js `JSON.stringify`s them again because the bind is jsonb. Production stored `branding`, `sign`, `payments`, and `setup` as jsonb **strings**. `parseBranding` only accepted objects, so a saved brand looked unsaved and buyer pages kept the Prism look. PGlite stores the same bind as an object, so local tests stayed green. A local Postgres 16 repro confirmed `jsonb_typeof(branding) = string` for the old write path and `object` when the bind is a plain object.
+
+The Branding tab also made this harder to see: the preview always painted the draft colors, sign photo upload saved immediately, and there was no **Unsaved changes** label. After this fix, a stand that already saved branding will show that brand on the next deploy even without saving again, because reads now parse jsonb strings. New saves store real jsonb objects.
+
+### What changed
+
+1. **jsonb read/write.** `src/lib/json.ts` parses jsonb strings (including a double-encoded string). Stand reads use it for branding, sign, payments, and setup. Writes bind objects, not pre-stringified JSON.
+2. **Demo stand branding.** Migration `005_demo_stand_branding` sets Stand green branding and tagline "Fresh from our farm" on the existing `sunny-acres` demo row only. The seed upserts that same branding on the demo row. `is_demo` stays true. Other stands are not updated. Card checkout stays refused.
+3. **Pay bar.** The buyer list pads the bottom by the sticky bar height plus `env(safe-area-inset-bottom)` so the last items scroll clear of **Pay $X**.
+4. **Branding save UX.** Unsaved drafts show **Unsaved changes**. **Save branding** stays disabled until something changed. Copy says the preview is not live until save, and that the sign photo saves on upload.
+
+### Tests
+
+- Unit: seed and migration 005 update an existing unbranded demo row and leave another stand alone; `parseBranding` accepts jsonb strings.
+- E2e: saved branding appears on `/s/[slug]` and the printed sign; last demo item sits fully above the pay bar at 390px and 1280px.
+
+Do not merge, push to `main`, or deploy without Ryan's yes.
+
 ## 2026-12-29 — Live "at the stand today" link
 
 PR: draft against `main` for GitHub issue #9. **Do not merge or deploy without Ryan's yes.**
@@ -221,9 +247,9 @@ PR: draft against `main` for GitHub issue #9. **Do not merge or deploy without R
 Farmers can share `/s/<slug>/today`, a read-only page that lists current items, prices, optional photos, and availability. The page polls `GET /api/s/<slug>/today` every 20 seconds while the tab is visible, with CDN cache headers so many viewers share one database read. No paid realtime service, cron, or new environment variable.
 
 - Spec: GitHub issue #9
-- Built from latest `main` after branding (#6) and the UX pass (#11)
-- Migration: `005_live_today` (next free number after `004_ux_pass`). Another open PR may add a migration too; rebase and renumber if that lands first.
-- Branding/theme files were left alone. The live page and share card consume existing `resolveBrand` / `BrandSurface` / stand brand fields.
+- Built from latest `main` after branding (#6), the UX pass (#11), and the branding jsonb read fix (#12)
+- Migration: `007_live_today`. `005_demo_stand_branding` is already on `main`. `006` is left free for the mascot PR.
+- Branding/theme files were left alone. The live page and share card consume `stand.branding` from `parseBranding`, which now reads jsonb objects and strings.
 
 ### Built
 
