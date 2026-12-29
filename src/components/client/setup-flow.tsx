@@ -388,6 +388,12 @@ export function SetupFlow({
             >
               View my stand page
             </Link>
+            <Link
+              className="inline-flex min-h-12 items-center font-medium text-primary underline underline-offset-4"
+              href="/manage"
+            >
+              Share today&apos;s stand
+            </Link>
           </div>
           {progress.steps.some((s) => s.skipped) && (
             <div>

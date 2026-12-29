@@ -3,6 +3,8 @@ import { sniffImage } from "./sign";
 export const MAX_LOGO_BYTES = 300 * 1024;
 export const MAX_PHOTO_BYTES = 500 * 1024;
 export const MAX_PHOTO_EDGE = 1600;
+export const MAX_ITEM_PHOTO_BYTES = 150 * 1024;
+export const MAX_ITEM_PHOTO_EDGE = 800;
 export const MAX_IMAGE_SIDE = 6000;
 export const MAX_IMAGE_PIXELS = 25_000_000;
 
@@ -159,7 +161,7 @@ export function assertUpload(
     throw new ImageRejected(413, "Images can be up to 25 megapixels");
   }
   if (opts.maxEdge && (info.width > opts.maxEdge || info.height > opts.maxEdge)) {
-    throw new ImageRejected(413, `Sign photos can be up to ${opts.maxEdge} pixels on the long side`);
+    throw new ImageRejected(413, `${opts.label} can be up to ${opts.maxEdge} pixels on the long side`);
   }
   return info;
 }
