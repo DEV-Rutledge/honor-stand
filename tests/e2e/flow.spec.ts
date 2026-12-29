@@ -28,7 +28,9 @@ test("owner sets up, buyer scans and pays, owner checks it off (criteria 1, 3, 4
   await buyer.goto(`/s/${slug}?i=${eggs}`);
   await expect(buyer.getByRole("status")).toHaveText("Added Eggs (dozen) to your cart");
   await buyer.goto(`/s/${slug}?i=${honey}`);
+  await expect(buyer.getByRole("status")).toHaveText("Added Honey to your cart");
   await buyer.goto(`/s/${slug}?i=${eggs}`);
+  await expect(buyer.getByRole("status")).toHaveText("Added Eggs (dozen) to your cart");
   await expect(buyer).toHaveURL(new RegExp(`/s/${slug}$`));
   await expect(buyer.getByTestId("cart-total")).toHaveText("$24.00");
   await expectNoSidewaysScroll(buyer);
@@ -122,7 +124,7 @@ test("sign in on another device with the owner card", async ({ page, browser, ba
   const { credential } = await startStand(page, "Two Phones");
   const other = await buyerPage(browser, baseURL);
   await other.goto(`/manage/signin#k=${encodeURIComponent(credential)}`);
-  await expect(other.getByRole("heading", { name: "Today" })).toBeVisible();
+  await expect(other.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   const third = await buyerPage(browser, baseURL);
   await third.goto("/manage/signin");
   await third.getByLabel("Owner key").fill(credential + "x");

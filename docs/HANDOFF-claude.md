@@ -295,9 +295,42 @@ Ryan decided the owner app (`/manage` and its sub-pages) should use the same war
 
 Do not merge, push to `main`, or deploy without Ryan's yes.
 
+## 2026-12-29 — Live "at the stand today" link
+
+PR: https://github.com/DEV-Rutledge/honor-stand/pull/15 (draft, against `main`) for GitHub issue #9. **Do not merge or deploy without Ryan's yes.**
+
+Farmers can share `/s/<slug>/today`, a read-only page that lists current items, prices, optional photos, and availability. The page polls `GET /api/s/<slug>/today` every 20 seconds while the tab is visible, with CDN cache headers so many viewers share one database read. No paid realtime service, cron, or new environment variable.
+
+- Spec: GitHub issue #9
+- Built from latest `main` after branding (#6), the UX pass (#11), the branding jsonb read fix (#12), the feedback mascot (#13), and the owner farm-stand theme (#14)
+- Migration: `007_live_today`, after `main`'s `006_feedback_mascot`. Main's migrations stay numbered as they landed.
+- Branding/theme files were left alone. The live page and share card consume `stand.branding` from `parseBranding`, which now reads jsonb objects and strings.
+
+### Built
+
+1. Additive columns `stands.live_version`, `live_changed_at`, `live` JSON (`showCounts`, `closed`) and table `product_photos`.
+2. `bumpLiveVersion` on invoice create/cancel, product add/edit/hide/show/reorder, item photo add/remove, and live settings.
+3. Public page, JSON endpoint, sold-out ordering, empty/closed/all-sold-out copy, demo banner on `/s/sunny-acres/today`.
+4. Optional item photos: browser resize to 800 px / 150 KB, owner upload, public serve with nosniff.
+5. Open Graph / Twitter tags, 1200×630 share card, versioned share URLs, SMS text.
+6. Sales **Share today's stand** card with Share, Copy link, Copy text, counts toggle and closed toggle. Checkout keeps a small **Share what's here today** link. Sign and label QRs still open `/s/<slug>`.
+
+### Decisions
+
+- Separate live page, not a mode of checkout.
+- Counts on by default; "Low" at 3 or fewer.
+- Closed is a manual switch. Checkout is unchanged when closed.
+- Demo stand is readable and still refuses card checkout. Demo owner APIs stay locked.
+- Polling, not SSE. Idle tabs pause after 15 minutes.
+
+### Next steps
+
+1. Ryan reviews the draft PR. Do not merge, push to `main`, or deploy without his yes.
+2. After deploy, paste a sample stand live link into a text message and Facebook's Sharing Debugger.
+
 ## 2026-12-29 — Mascot stays bottom-right, walks, and sits
 
-Draft PR against latest `main` after PR #14 merged at `35b8ae3`. **Do not merge or deploy without Ryan's yes.**
+Draft PR against latest `main` after PR #15 merged at `7bc4f13`. **Do not merge or deploy without Ryan's yes.**
 
 Ryan's `/manage` screenshot at 1280 px showed the helper floating mid-right. He asked for it to stay on the bottom-right of the viewport and to walk a little and sit every so often.
 
@@ -306,7 +339,7 @@ Ryan's `/manage` screenshot at 1280 px showed the helper floating mid-right. He 
 - The mascot button is `position: fixed` at the bottom-right, with `env(safe-area-inset-*)` offsets, so it stays visible while the owner page scrolls.
 - Brand's pack still has idle and happy frames only. Walk and sit are CSS transforms on those frames: a short left/right wander near the right corner (about 40 px on phones, 56 px on desktop), a flip to face travel, a waddle bob, and a squash settle on sit. Idle art is used while sitting.
 - Motion pauses while the feedback sheet is open or the tab is hidden. `prefers-reduced-motion` keeps him still in the corner.
-- If a sticky or fixed bar sits on the bottom edge, the mascot lifts above it. Owner pages already pad the footer so the helper does not cover the links. Changes stay in the mascot component and CSS so they do not collide with the farm-stand owner theme.
+- If a sticky or fixed bar sits on the bottom edge, the mascot lifts above it. Owner pages already pad the footer so the helper does not cover the links. Changes stay in the mascot component and CSS so they do not collide with the farm-stand owner theme or the live stand page.
 - Tap target stays at least 44 px (68 px phone, 72 px desktop) and remains clickable mid-walk. **Hide this button** is unchanged.
 
 ### Tests

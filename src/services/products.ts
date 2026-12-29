@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Db } from "@/db";
 import { newId } from "@/lib/keys";
 import { MAX_PRICE_CENTS } from "@/lib/money";
+import { bumpLiveVersion } from "./live-version";
 
 export interface Product {
   id: string;
@@ -75,6 +76,7 @@ export async function addProduct(db: Db, standId: string, input: ProductInput): 
        values ($1, $2, $3, $4, $5, $6, $7, $8) returning ${COLS}`,
       [newId(), standId, p.name, p.priceCents, p.note, p.stock, p.soldOut, (max ?? 0) + 1],
     );
+    await bumpLiveVersion(tx, standId);
     return toProduct(rows[0]!);
   });
 }
@@ -87,21 +89,27 @@ export async function updateProduct(
   input: ProductInput,
 ): Promise<Product> {
   const p = productInput.parse(input);
-  const rows = await db.query<Row>(
-    `update products set name = $3, price_cents = $4, note = $5, stock = $6, sold_out = $7
-     where id = $1 and stand_id = $2 returning ${COLS}`,
-    [id, standId, p.name, p.priceCents, p.note, p.stock, p.soldOut],
-  );
-  if (!rows[0]) throw new NotFound();
-  return toProduct(rows[0]);
+  return db.transaction(async (tx) => {
+    const rows = await tx.query<Row>(
+      `update products set name = $3, price_cents = $4, note = $5, stock = $6, sold_out = $7
+       where id = $1 and stand_id = $2 returning ${COLS}`,
+      [id, standId, p.name, p.priceCents, p.note, p.stock, p.soldOut],
+    );
+    if (!rows[0]) throw new NotFound();
+    await bumpLiveVersion(tx, standId);
+    return toProduct(rows[0]);
+  });
 }
 
 export async function setHidden(db: Db, standId: string, id: string, hidden: boolean) {
-  const rows = await db.query(
-    "update products set active = $3 where id = $1 and stand_id = $2 returning id",
-    [id, standId, !hidden],
-  );
-  if (!rows[0]) throw new NotFound();
+  await db.transaction(async (tx) => {
+    const rows = await tx.query(
+      "update products set active = $3 where id = $1 and stand_id = $2 returning id",
+      [id, standId, !hidden],
+    );
+    if (!rows[0]) throw new NotFound();
+    await bumpLiveVersion(tx, standId);
+  });
 }
 
 export async function moveProduct(db: Db, standId: string, id: string, direction: -1 | 1) {
@@ -121,6 +129,7 @@ export async function moveProduct(db: Db, standId: string, id: string, direction
       standId,
       a.sortOrder,
     ]);
+    await bumpLiveVersion(tx, standId);
   });
 }
 
