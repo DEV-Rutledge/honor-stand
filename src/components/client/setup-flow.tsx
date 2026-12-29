@@ -23,6 +23,7 @@ export function SetupFlow({
   payments,
   cardToggle,
   stripeReturn,
+  stripeError = null,
   sign,
   standUrl,
   qrSvg,
@@ -35,6 +36,7 @@ export function SetupFlow({
   payments: Payments;
   cardToggle: boolean;
   stripeReturn: boolean;
+  stripeError?: string | null;
   sign: Sign;
   standUrl: string;
   qrSvg: string;
@@ -213,6 +215,7 @@ export function SetupFlow({
                 cardToggle={cardToggle}
                 returnTo="setup"
                 hideDisconnect
+                initialError={stripeError}
               />
             </div>
           )}

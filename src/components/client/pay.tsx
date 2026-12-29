@@ -37,13 +37,17 @@ export function Pay({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saveCard, setSaveCard] = useState(false);
+  const [cardAvailable, setCardAvailable] = useState(cardPay);
 
   async function payCard() {
     setBusy(true);
     const r = await call<{ url: string }>(`/api/i/${token}/checkout`, "POST", { saveCard });
     setBusy(false);
     if (r.ok) window.location.assign(r.data.url);
-    else setError(r.error);
+    else {
+      setCardAvailable(false);
+      setError(r.error);
+    }
   }
 
   async function post(body: unknown) {
@@ -57,7 +61,7 @@ export function Pay({
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold">How do you want to pay?</h2>
-      {cardPay && (
+      {cardAvailable && (
         <div className="flex flex-col gap-2">
           {saveCardEnabled && (
             <label className="flex min-h-11 items-center gap-3 text-sm">

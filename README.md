@@ -33,9 +33,11 @@ buyer accounts with passwords, and offline checkout.
 1. Import this repo into Vercel.
 2. Add a Postgres database. The free Neon plan from the Vercel Marketplace sets `DATABASE_URL` for you.
    Any Postgres works; the tables are created automatically on the first request.
-3. Optional card payments (test mode): set `STRIPE_SECRET_KEY`. Add `STRIPE_WEBHOOK_SECRET` after the Connect webhook
-   exists. Without the webhook secret the webhook route returns 503 and the rest of the app still builds and runs.
-   Leave the Stripe vars blank and the stand keeps working with Venmo, Cash App, PayPal, Square and cash.
+3. Optional card payments (test mode): set `STRIPE_SECRET_KEY`. Use a standard `sk_test` secret key, or a restricted
+   `rk_test` key that has Connect write permissions (including creating connected accounts and Account Links). A
+   restricted key missing those permissions cannot start Connect onboarding. Add `STRIPE_WEBHOOK_SECRET` after the
+   Connect webhook exists. Without the webhook secret the webhook route returns 503 and the rest of the app still
+   builds and runs. Leave the Stripe vars blank and the stand keeps working with Venmo, Cash App, PayPal, Square and cash.
 4. Deploy.
 
 ### Stripe test-mode setup
@@ -43,7 +45,8 @@ buyer accounts with passwords, and offline checkout.
 Use test-mode keys only. Never put live keys in the repo or in chat.
 
 1. Turn on Connect for the platform in the Stripe test Dashboard.
-2. Set `STRIPE_SECRET_KEY` (test) on Production and Preview. After merge, add `STRIPE_WEBHOOK_SECRET` on those same
+2. Set `STRIPE_SECRET_KEY` (test) on Production and Preview. The platform key must be a standard `sk_test` secret
+   key, or a restricted key with Connect write permissions. After merge, add `STRIPE_WEBHOOK_SECRET` on those same
    environments. No publishable key, Connect client id, or `NEXT_PUBLIC_APP_URL` is required.
 3. After merge, add a Connect webhook for **Connected accounts** at
    `https://honorstand.rutledgelogic.com/api/stripe/webhook` with:

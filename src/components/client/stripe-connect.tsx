@@ -20,15 +20,17 @@ export function StripeConnect({
   cardToggle,
   returnTo = "payments",
   hideDisconnect = false,
+  initialError = null,
 }: {
   initial: StripeUiStatus;
   cardToggle: boolean;
   returnTo?: "payments" | "setup";
   hideDisconnect?: boolean;
+  initialError?: string | null;
 }) {
   const router = useRouter();
   const [s, setS] = useState(initial);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [busy, setBusy] = useState(false);
 
   if (!s.configured) return null;

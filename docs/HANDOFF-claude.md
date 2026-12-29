@@ -63,26 +63,58 @@ That is **one Honor Stand pay tap** after the cart is built. Wallets appear on S
 - Farmer-side Tap to Pay / Terminal is out of scope.
 - Saved-card prefill depends on Stripe Checkout + a Customer on the connected account; Link also covers returning buyers without the checkbox.
 - If Checkout Session create fails after the invoice exists, the buyer is sent to the invoice page to pay another way.
+- Restricted platform keys (`rk_test`) need Connect write permissions. A key missing `connected_account_write` (or a bad/missing key) is handled as a platform setup problem: owners see a friendly message on `/manage/payments`; buyers never see key or permission detail and fall back to cash/Venmo.
+
+## 2026-12-29 — Stripe permission and authentication errors
+
+PR: https://github.com/DEV-Rutledge/honor-stand/pull/4 (draft, against `main`). **Do not merge or deploy without Ryan's yes.**
+
+Connect onboarding failed in production-like setup because `STRIPE_SECRET_KEY` was a restricted `rk_test` key without `connected_account_write`. Stripe raised `StripePermissionError` / `more_permissions_required`, and `/manage/payments` showed a generic failure.
+
+What changed:
+
+- Stripe permission errors, `more_permissions_required`, and authentication errors from a bad or missing platform key are mapped in the Stripe client (`src/lib/stripe.ts`) before they reach owners or buyers.
+- `/manage/payments` and related owner routes show: card payments can't be set up right now because the site's Stripe connection needs more permissions, and the site admin should check the Stripe key. Key values and stack traces are never shown.
+- The server logs a concise line with the Stripe error type, code, and missing permission name when Stripe provides it. Secrets are not logged.
+- Buyers never see that owner message. If card checkout cannot start for this reason, one-step pay falls back to the invoice screen with cash/Venmo (and the other enabled options), same as a stand that is not connected.
+- Setup docs now say the platform key must be a standard `sk_test` secret key, or a restricted key with Connect write permissions.
+- Connect onboarding (`startOnboarding`) now counts only successful Account Link creations toward the 10/hour per-stand limit. Failed attempts (permission, auth, Connect not enabled, or any other error) refund the slot.
+- Onboarding never shows the generic "Something went wrong on our side" for missing/invalid keys, missing permissions, or Connect not enabled on the platform account. Owners see a clear setup message instead.
+
+### Existing rate-limit lockout
+
+The counter lives in Postgres table `rate_events`, bucket `stripe-onboard:<stand_id>`. `allow()` only counts rows from the last hour (`windowSeconds = 3600`). Failed attempts recorded before this fix **clear by themselves when that hour rolls over**. No deploy-time migration is required.
+
+If Ryan wants one stand unlocked immediately, look up the stand id and delete only that bucket:
+
+```sql
+-- stand id is stands.id for the locked-out stand
+delete from rate_events where bucket = 'stripe-onboard:<stand_id>';
+```
+
+That is safe: it only removes onboarding rate-limit events for that one stand. Do not truncate `rate_events`. After this change, new failures no longer add rows.
+
+Do not merge, push to `main`, or deploy without Ryan's yes.
 
 ## Env vars (names only, never values)
 
-| Name | Needed? | Vercel environments |
-| --- | --- | --- |
-| `DATABASE_URL` | Yes, for the app to serve requests | Production, Preview (already set for v1) |
-| `STRIPE_SECRET_KEY` | Yes, to offer card checkout (test mode) | Production, Preview (Ryan already set) |
-| `STRIPE_WEBHOOK_SECRET` | Yes, after merge, for webhook confirmation | Production, Preview. Add after the Connect webhook exists. Missing secret: webhook returns 503; build and startup do not crash. |
-| `NEXT_PUBLIC_APP_URL` | No | Not used. Return URLs use the request origin. |
-| Connect client id | No | Account Links, not OAuth. |
-| Stripe publishable key | No | Hosted Checkout is a server redirect. |
-| `PAY_SAVE_CARD`, `PAY_CHECKOUT_EXPIRES_MINUTES`, `PAY_STRIPE_OVERRIDES_NOT_RECEIVED`, `PAY_CARD_TOGGLE` | No | Optional overrides on Production and Preview. Unset uses `src/lib/pay-defaults.ts`. |
-| `STRIPE_MOCK`, `E2E` | CI / local e2e only | Do not set on Vercel. |
+| Name                                                                                                    | Needed?                                                                                                                             | Vercel environments                                                                                                             |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                                          | Yes, for the app to serve requests                                                                                                  | Production, Preview (already set for v1)                                                                                        |
+| `STRIPE_SECRET_KEY`                                                                                     | Yes, to offer card checkout (test mode). Standard `sk_test` secret key, or restricted `rk_test` key with Connect write permissions. | Production, Preview (Ryan already set)                                                                                          |
+| `STRIPE_WEBHOOK_SECRET`                                                                                 | Yes, after merge, for webhook confirmation                                                                                          | Production, Preview. Add after the Connect webhook exists. Missing secret: webhook returns 503; build and startup do not crash. |
+| `NEXT_PUBLIC_APP_URL`                                                                                   | No                                                                                                                                  | Not used. Return URLs use the request origin.                                                                                   |
+| Connect client id                                                                                       | No                                                                                                                                  | Account Links, not OAuth.                                                                                                       |
+| Stripe publishable key                                                                                  | No                                                                                                                                  | Hosted Checkout is a server redirect.                                                                                           |
+| `PAY_SAVE_CARD`, `PAY_CHECKOUT_EXPIRES_MINUTES`, `PAY_STRIPE_OVERRIDES_NOT_RECEIVED`, `PAY_CARD_TOGGLE` | No                                                                                                                                  | Optional overrides on Production and Preview. Unset uses `src/lib/pay-defaults.ts`.                                             |
+| `STRIPE_MOCK`, `E2E`                                                                                    | CI / local e2e only                                                                                                                 | Do not set on Vercel.                                                                                                           |
 
 ## What Ryan still does (himself)
 
 Stripe test-mode setup:
 
 1. Honor Stand has its own Stripe test-mode sandbox. Finish turning on Connect.
-2. `STRIPE_SECRET_KEY` is already on Vercel Production and Preview. Never commit or paste values.
+2. `STRIPE_SECRET_KEY` is already on Vercel Production and Preview. Never commit or paste values. Use a standard `sk_test` secret key, or a restricted key with Connect write permissions.
 3. After merge, add a Connect webhook at `https://honorstand.rutledgelogic.com/api/stripe/webhook`, scope **Connected accounts**, events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `account.updated`, `account.application.deauthorized`. Then set `STRIPE_WEBHOOK_SECRET` on Production and Preview. If Preview deployments should receive webhooks too, add a second endpoint for that preview URL.
 4. Set Connect branding for the hosted onboarding screens.
 5. Connect a test account from `/manage/payments` and pay with Stripe test cards (for example `4242424242424242`).
@@ -102,3 +134,45 @@ Account Link return: `/manage/payments?stripe=return`. Refresh: `/api/manage/str
 - `.factory/spec.md`: v1
 - Uploaded spec used in this build: `SPEC-pay-at-stand.md`
 - Named Free Products path: `/workspace/free-products/honor-stand/SPEC-pay-at-stand.md`
+
+## 2026-12-29 — UX pass: guided setup, fewer-tap checkout, card/Link only, demo stand
+
+PR: draft against `main`. **Do not merge or deploy without Ryan's yes.**
+
+- Spec: GitHub issue #7, uploaded as `SPEC-ux-pass.md`
+- Named Free Products path: `/workspace/free-products/honor-stand/SPEC-ux-pass.md` (issue #7 and the uploaded spec were used)
+
+### Built
+
+1. **Checkout filter.** `src/lib/stripe.ts` sends `allowed_payment_method_types: ["card", "link"]`. Installed SDK is stripe 23.4.0, API `2026-12-16.endive`. `SessionCreateParams` has `allowed_payment_method_types` and no create-time `payment_method_types`. Unit test mocks the Stripe client.
+2. **Guided setup.** After the owner card, new stands go to `/manage/setup`. Progress lives in `stands.setup`. Steps: add items, how buyers pay (plain-language Stripe copy), print QR, ready screen. Branding step stays hidden until PR #6 is merged. Sales shows a dismissible checklist for unfinished stands.
+3. **Cash/Venmo sheet.** Card-not-ready **Pay $X** and card-ready **I'll pay another way** open a sheet on the stand page. Cash confirm is in the same sheet. Invoice page stays for Stripe return, receipts, and no-JS.
+4. **Demo stand.** Migration `004_ux_pass` adds `is_demo` and `setup`, then seeds **Sunny Acres Farm Stand** at `/s/sunny-acres`. `/s/demo` redirects there. Card checkout is refused. Cash walkthrough is labeled **Demo, no charge**. Demo invoices older than a day are cleaned up. No usable owner key.
+5. **Polish.** Friendlier empty states, `not-found` / `error` / owner `loading`, receipt **You're all done. Enjoy!** and **Back to the stand**, Try again on failed buyer requests, safe-area padding, row tap to add.
+
+### Decisions
+
+- Owner app keeps today's look. Buyer pages keep current tokens until #6's brand work lands.
+- Branding setup step is hidden while #6 is unmerged. Progress says **Step n of 3**, not of 5.
+- Cash walkthrough on the demo is allowed. Card is always refused.
+- Sheet creates the invoice when it opens so Venmo/Cash App links can include the invoice number. A single enabled method skips the method list.
+- Setup reuses PR #4's owner Stripe permission/config messages, now on `main`.
+- Migration is `004_ux_pass` because #6 still holds `003_stand_branding`.
+
+### Overlaps and merge order
+
+- **PR #4** is merged. This branch merged `origin/main` (merge commit, no rebase). Setup shows the same owner Stripe errors as Payments.
+- **PR #6** is still open. Overlapping files likely include `src/db/migrations.ts`, `src/app/s/[slug]/page.tsx`, `src/app/i/[token]/page.tsx`, `src/app/start/start-form.tsx`, `src/components/client/shop.tsx`, `src/app/manage/payments/page.tsx`, `src/components/chrome.tsx`. Suggested order: merge #6 first if Ryan wants branding in the same release, then this UX pass, then point the demo seed at #6's farm-stand brand. If this PR merges first, #6 should keep migration `003` only if it still applies cleanly after `004`, or rebase and keep both additive migrations in number order.
+- This PR also touches Payments/`StripeConnect` only to add setup return URLs and pass through #4's `initialError`.
+
+### Open issues
+
+- Stripe test-mode Checkout on a real connected account was not run here. After deploy (Ryan's yes), confirm Affirm, Klarna, and Cash App Pay are gone and that Save my card still works.
+- Demo seed does not set #6 branding yet.
+- Root `loading.tsx` was left out so `notFound()` still returns HTTP 404.
+
+### Next steps
+
+1. Ryan reviews the draft PR. Do not merge, push to `main`, or deploy without his yes.
+2. After #6 merges, show the branding setup step and seed the demo with the Stand green preset.
+3. After deploy, run one Stripe test-mode checkout and screenshot `/s/sunny-acres`.
