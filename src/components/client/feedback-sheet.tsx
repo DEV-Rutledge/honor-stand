@@ -170,7 +170,9 @@ export function FeedbackSheet({
             </p>
 
             <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
-              <legend style={{ marginBottom: 4, fontSize: 14, fontWeight: 600 }}>What is this?</legend>
+              <legend style={{ marginBottom: 4, fontSize: 14, fontWeight: 600 }}>
+                What is this?
+              </legend>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {(
                   [
@@ -262,7 +264,10 @@ export function FeedbackSheet({
               you sent it from. He won&apos;t see your owner key, your sales, or your buyers.
             </p>
 
-            <label className="hs-mascot-choice" style={{ border: 0, background: "transparent", padding: 0 }}>
+            <label
+              className="hs-mascot-choice"
+              style={{ border: 0, background: "transparent", padding: 0 }}
+            >
               <input
                 type="checkbox"
                 checked={draft.contactOk}
