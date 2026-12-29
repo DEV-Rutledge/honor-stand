@@ -334,6 +334,9 @@ function realPort(): StripePort {
             invoice_number: String(input.invoiceNumber),
           },
         },
+        // Filter dynamic methods to card (wallets ride on card) and Link.
+        // stripe 23.4.0 / API 2026-12-16.endive accepts this; payment_method_types is gone.
+        allowed_payment_method_types: ["card", "link"],
       };
       if (input.customerId) params.customer = input.customerId;
       else if (input.saveCard) params.customer_creation = "always";

@@ -45,6 +45,8 @@ export async function migrate(db: Db): Promise<void> {
       await tx.query("insert into schema_migrations (name) values ($1)", [m.name]);
     }
   });
+  const { seedDemoStand } = await import("@/services/demo");
+  await seedDemoStand(db);
 }
 
 async function connect(url: string): Promise<Db> {

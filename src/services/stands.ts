@@ -8,6 +8,7 @@ import {
 } from "@/lib/branding";
 import { hashKey, keyMatches, newId, newOwnerKey, slugFor } from "@/lib/keys";
 import { EMPTY_PAYMENTS, paymentsSchema, type Payments } from "@/lib/payments";
+import { parseSetup, type SetupRecord } from "@/lib/setup";
 import { contrast, defaultSign, MIN_SIGN_CONTRAST, signSchema, type Sign } from "@/lib/sign";
 import { allow } from "./rate-limit";
 
@@ -20,6 +21,8 @@ export interface Stand {
   sign: Sign;
   branding: Branding;
   hasLogo: boolean;
+  isDemo: boolean;
+  setup: SetupRecord;
   hasSignPhoto: boolean;
   signPhotoUpdatedAt: string | null;
 }
@@ -33,12 +36,14 @@ type Row = {
   sign: unknown;
   branding: unknown;
   has_logo: boolean;
+  is_demo: boolean;
+  setup: unknown;
   has_sign_photo: boolean;
   sign_photo_updated_at: Date | string | null;
 };
 
 const COLS =
-  "id, slug, name, time_zone, payments, sign, branding, logo is not null as has_logo, sign_photo is not null as has_sign_photo, sign_photo_updated_at";
+  "id, slug, name, time_zone, payments, sign, branding, logo is not null as has_logo, is_demo, setup, sign_photo is not null as has_sign_photo, sign_photo_updated_at";
 
 function toStand(r: Row): Stand {
   const p = paymentsSchema.safeParse(r.payments);
@@ -53,6 +58,8 @@ function toStand(r: Row): Stand {
     sign: s.success ? s.data : defaultSign(r.name),
     branding: parseBranding(r.branding),
     hasLogo: r.has_logo,
+    isDemo: !!r.is_demo,
+    setup: parseSetup(r.setup),
     hasSignPhoto: r.has_sign_photo,
     signPhotoUpdatedAt: photoAt ? new Date(photoAt).toISOString() : null,
   };
@@ -112,7 +119,8 @@ export async function authenticate(db: Db, credential: string | undefined): Prom
     [id],
   );
   const r = rows[0];
-  return r && keyMatches(key, r.owner_key_hash) ? toStand(r) : null;
+  if (!r || r.is_demo) return null;
+  return keyMatches(key, r.owner_key_hash) ? toStand(r) : null;
 }
 
 export async function standBySlug(db: Db, slug: string): Promise<Stand | null> {

@@ -72,7 +72,7 @@ test("saved branding shows on the buyer page, receipt, tally and sign", async ({
   expect(box!.height).toBeGreaterThanOrEqual(56);
 
   await buyer.getByRole("button", { name: "Add Eggs" }).click();
-  await buyer.getByRole("button", { name: "Check out" }).click();
+  await buyer.getByRole("button", { name: "Pay $6.00" }).click();
   await buyer.getByRole("button", { name: "Pay $6.00 with Cash" }).click();
   await buyer.getByRole("button", { name: "I left cash in the box" }).click();
   await expect(buyer.getByTestId("receipt")).toBeVisible();

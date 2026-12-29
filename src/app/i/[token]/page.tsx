@@ -16,6 +16,7 @@ import {
   paymentNote,
   paymentsSchema,
 } from "@/lib/payments";
+import { DEMO_RECEIPT } from "@/lib/demo";
 import { canOfferCard, confirmFromReturn } from "@/services/checkout";
 import { invoiceByToken } from "@/services/invoices";
 import { cardReady, getStandStripe } from "@/services/stand-stripe";
@@ -41,6 +42,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
   const payments = paymentsSchema
     .catch({ venmo: "", cashapp: "", paypal: "", square: "", cash: true })
     .parse(stand.payments);
+  const demo = stand.isDemo;
   const note = paymentNote(inv.number, inv.lines);
   const total = formatCents(inv.totalCents);
   const options: PayOption[] = enabledMethods(payments).map((m) => ({
@@ -49,10 +51,9 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
     link: paymentLink(m, payments, inv.totalCents, note),
     manualNote: NEEDS_MANUAL_NOTE[m],
   }));
-  const offerCard = canOfferCard(
-    inv.totalCents,
-    cardReady(await getStandStripe(db, found.standId)),
-  );
+  const offerCard =
+    !demo &&
+    canOfferCard(inv.totalCents, cardReady(await getStandStripe(db, found.standId)));
   const when = new Intl.DateTimeFormat("en-US", {
     timeZone: stand.timeZone,
     month: "short",
@@ -78,6 +79,15 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
         titleTestId="invoice-number"
       />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-5 py-5">
+        {demo && (
+          <p
+            role="status"
+            className="rounded-lg border-2 px-4 py-3 font-medium"
+            style={{ borderColor: brand.applied ? brand.accentStripe : "var(--primary)" }}
+          >
+            Demo stand. Nothing here is for sale and no payment is taken.
+          </p>
+        )}
         <PaymentTrust brand={brand} />
         <section aria-label="Items" className="rounded-lg border bg-card p-4">
           <ul className="flex flex-col gap-1">
@@ -111,7 +121,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
               total={total}
               options={options}
               cardPay={offerCard}
-              saveCardEnabled={PAY_DEFAULTS.saveCardEnabled}
+              saveCardEnabled={PAY_DEFAULTS.saveCardEnabled && !demo}
             />
           ) : (
             <p>This stand hasn&apos;t set up payment options yet. Please leave cash if you can.</p>
@@ -139,6 +149,8 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
             data-testid="receipt"
           >
             <p className="text-2xl font-semibold">Thank you!</p>
+            <p className="mt-1 text-lg font-medium">You&apos;re all done. Enjoy!</p>
+            {demo && <p className="mt-1 text-lg font-medium">{DEMO_RECEIPT}</p>}
             <p className="mt-1 text-lg">
               Invoice #{inv.number} · {total}
               {inv.method
@@ -160,6 +172,14 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
             )}
             <p className="mt-2 text-sm text-muted-foreground">
               Keep this page or take a screenshot as your receipt.
+            </p>
+            <p className="mt-4">
+              <Link
+                className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                href={`/s/${stand.slug}`}
+              >
+                Back to the stand
+              </Link>
             </p>
           </section>
         )}

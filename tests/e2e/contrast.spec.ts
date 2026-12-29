@@ -91,7 +91,7 @@ test("branded buyer, receipt and tally pages meet WCAG AA contrast", async ({
   const standFails = (await measure(buyer)).filter((r) => r.ratio < r.need);
   expect(standFails, JSON.stringify(standFails, null, 2)).toEqual([]);
   await buyer.getByRole("button", { name: "Add Honey" }).click();
-  await buyer.getByRole("button", { name: "Check out" }).click();
+  await buyer.getByRole("button", { name: "Pay $12.00" }).click();
   await buyer.getByRole("button", { name: /with Cash/ }).click();
   await buyer.getByRole("button", { name: "I left cash in the box" }).click();
   await expect(buyer.getByTestId("receipt")).toBeVisible();
@@ -111,21 +111,24 @@ test("all text meets WCAG AA contrast (criterion 12)", async ({ page, browser, b
   const buyer = await buyerPage(browser, baseURL);
   await buyer.goto(`/s/${slug}`);
   await buyer.getByRole("button", { name: "Add Honey" }).click();
-  await buyer.getByRole("button", { name: "Check out" }).click();
-  await expect(buyer.getByTestId("invoice-number")).toBeVisible();
-  const invoiceUrl = buyer.url();
-  await buyer.getByRole("button", { name: /with Cash/ }).click();
+  await buyer.getByRole("button", { name: "Pay $12.00" }).click();
+  await expect(buyer.getByRole("dialog")).toBeVisible();
 
   const all: Row[] = [];
   const add = async (name: string, p: Page) => {
     for (const r of await measure(p)) all.push({ page: name, ...r });
   };
-  await add("invoice (choosing cash)", buyer);
+  await add("pay sheet", buyer);
+  await buyer.getByRole("button", { name: /with Cash/ }).click();
   await buyer.getByRole("button", { name: "I left cash in the box" }).click();
   await expect(buyer.getByTestId("receipt")).toBeVisible();
   await add("receipt", buyer);
   await buyer.goto(`/s/${slug}`);
   await add("stand page", buyer);
+  await buyer.goto("/s/sunny-acres");
+  await add("demo stand", buyer);
+  await page.goto("/manage/setup");
+  await add("setup", page);
   for (const [name, url] of [
     ["home", "/"],
     ["sales", "/manage"],
@@ -138,7 +141,6 @@ test("all text meets WCAG AA contrast (criterion 12)", async ({ page, browser, b
     await page.goto(url);
     await add(name, page);
   }
-  void invoiceUrl;
   expect(all.length).toBeGreaterThan(40);
   const failures = all.filter((r) => r.ratio < r.need);
   expect(failures, JSON.stringify(failures, null, 2)).toEqual([]);

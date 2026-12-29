@@ -35,8 +35,11 @@ describe("stands and owner keys", () => {
 
   it("never stores the owner key itself", async () => {
     const db = await freshDb();
-    const { ownerKey } = await mk(db);
-    const rows = await db.query<{ owner_key_hash: string }>("select owner_key_hash from stands");
+    const { stand, ownerKey } = await mk(db);
+    const rows = await db.query<{ owner_key_hash: string }>(
+      "select owner_key_hash from stands where id = $1",
+      [stand.id],
+    );
     expect(rows[0]!.owner_key_hash).not.toContain(ownerKey);
   });
 

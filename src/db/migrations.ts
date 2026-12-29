@@ -158,4 +158,11 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
           or lower(coalesce(sign->>'fg', '#111111')) <> '#111111';
     `,
   },
+  {
+    name: "004_ux_pass",
+    sql: `
+      alter table stands add column is_demo boolean not null default false;
+      alter table stands add column setup jsonb not null default '{}'::jsonb;
+    `,
+  },
 ];

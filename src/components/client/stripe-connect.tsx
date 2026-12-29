@@ -18,10 +18,14 @@ export type StripeUiStatus = {
 export function StripeConnect({
   initial,
   cardToggle,
+  returnTo = "payments",
+  hideDisconnect = false,
   initialError = null,
 }: {
   initial: StripeUiStatus;
   cardToggle: boolean;
+  returnTo?: "payments" | "setup";
+  hideDisconnect?: boolean;
   initialError?: string | null;
 }) {
   const router = useRouter();
@@ -34,7 +38,11 @@ export function StripeConnect({
   async function go(body: unknown) {
     setBusy(true);
     setError(null);
-    const r = await call<StripeUiStatus & { url?: string }>("/api/manage/stripe", "POST", body);
+    const payload =
+      body && typeof body === "object" && "action" in body && body.action === "connect"
+        ? { ...body, returnTo }
+        : body;
+    const r = await call<StripeUiStatus & { url?: string }>("/api/manage/stripe", "POST", payload);
     setBusy(false);
     if (!r.ok) return setError(r.error);
     if (r.data.url) {
@@ -95,7 +103,7 @@ export function StripeConnect({
           Offer card payments on this stand
         </label>
       )}
-      {s.connected && (
+      {s.connected && !hideDisconnect && (
         <Button
           variant="outline"
           className="self-start"

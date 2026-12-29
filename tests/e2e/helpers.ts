@@ -18,6 +18,8 @@ export async function startStand(
   const credential = (await page.getByTestId("owner-key").textContent())!.trim();
   await page.getByLabel("I saved my owner card").check();
   await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Add what you sell" })).toBeVisible();
+  await page.goto("/manage/products");
   await expect(page.getByRole("heading", { name: "Products" })).toBeVisible();
   const href = await page.getByRole("link", { name: "View stand page" }).getAttribute("href");
   return { slug: href!.replace("/s/", ""), credential };

@@ -29,7 +29,7 @@ export function StartForm() {
 
   if (made)
     return (
-      <OwnerCard {...made} standName={name.trim()} onDone={() => router.push("/manage/products")} />
+      <OwnerCard {...made} standName={name.trim()} onDone={() => router.push("/manage/setup")} />
     );
 
   return (

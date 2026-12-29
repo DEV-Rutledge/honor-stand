@@ -39,8 +39,8 @@ test("evidence", async ({ page, browser, baseURL }, info) => {
   await buyer.goto(`/s/${slug}?i=${eggs}`);
   await buyer.getByRole("button", { name: "Add Wildflower honey" }).click();
   await shot(buyer, "buyer-stand", w, false);
-  await buyer.getByRole("button", { name: "Check out" }).click();
-  await expect(buyer.getByTestId("invoice-number")).toBeVisible();
+  await buyer.getByRole("button", { name: /Pay \$/ }).click();
+  await expect(buyer.getByRole("dialog")).toBeVisible();
   // Keep the test on this site: point the Venmo button at "#" before tapping it.
   await buyer.getByRole("link", { name: /with Venmo/ }).evaluate((a) => {
     a.setAttribute("href", "#");
@@ -54,8 +54,8 @@ test("evidence", async ({ page, browser, baseURL }, info) => {
 
   await buyer.goto(`/s/${slug}`);
   await buyer.getByRole("button", { name: "Add Strawberry jam" }).click();
-  await buyer.getByRole("button", { name: "Check out" }).click();
-  await expect(buyer.getByTestId("invoice-number")).toBeVisible();
+  await buyer.getByRole("button", { name: /Pay \$/ }).click();
+  await expect(buyer.getByRole("dialog")).toBeVisible();
 
   await page.goto("/manage");
   await shot(page, "owner-sales", w);

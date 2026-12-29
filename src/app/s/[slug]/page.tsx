@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { BrandSurface, BuyerHeader, PaymentTrust, PoweredBy } from "@/components/brand-frame";
 import { Shop } from "@/components/client/shop";
 import { getDb } from "@/db";
 import { resolveBrand } from "@/lib/branding";
+import { DEMO_ALIAS_SLUG, DEMO_BANNER, DEMO_SLUG } from "@/lib/demo";
 import { PAY_DEFAULTS } from "@/lib/pay-defaults";
+import { enabledMethods, METHOD_LABEL, NEEDS_MANUAL_NOTE } from "@/lib/payments";
+import { cleanupDemoInvoices } from "@/services/demo";
 import { isSoldOut, listProducts } from "@/services/products";
 import { cardReady, getStandStripe } from "@/services/stand-stripe";
 import { standBySlug } from "@/services/stands";
@@ -12,7 +15,11 @@ import { standBySlug } from "@/services/stands";
 export const dynamic = "force-dynamic"; // prices are always today's
 
 export async function generateMetadata({ params }: PageProps<"/s/[slug]">): Promise<Metadata> {
-  const stand = await standBySlug(await getDb(), (await params).slug);
+  const slug = (await params).slug;
+  if (slug === DEMO_ALIAS_SLUG) {
+    return { title: "Sunny Acres Farm Stand · Honor Stand", robots: { index: false } };
+  }
+  const stand = await standBySlug(await getDb(), slug);
   return {
     title: stand ? `${stand.name} · Honor Stand` : "Stand not found",
     robots: { index: false },
@@ -20,17 +27,25 @@ export async function generateMetadata({ params }: PageProps<"/s/[slug]">): Prom
 }
 
 export default async function StandPage({ params }: PageProps<"/s/[slug]">) {
+  const slug = (await params).slug;
+  if (slug === DEMO_ALIAS_SLUG) redirect(`/s/${DEMO_SLUG}`);
   const db = await getDb();
-  const stand = await standBySlug(db, (await params).slug);
+  const stand = await standBySlug(db, slug);
   if (!stand) notFound();
+  if (stand.isDemo) await cleanupDemoInvoices(db, stand.id);
   const products = await listProducts(db, stand.id);
-  const cards = cardReady(await getStandStripe(db, stand.id));
+  const cards = !stand.isDemo && cardReady(await getStandStripe(db, stand.id));
   const items = products.map((p) => ({
     id: p.id,
     name: p.name,
     priceCents: p.priceCents,
     note: p.note,
     soldOut: isSoldOut(p),
+  }));
+  const methods = enabledMethods(stand.payments).map((m) => ({
+    method: m,
+    label: METHOD_LABEL[m],
+    manualNote: NEEDS_MANUAL_NOTE[m],
   }));
   const brand = resolveBrand({
     branding: stand.branding,
@@ -48,17 +63,29 @@ export default async function StandPage({ params }: PageProps<"/s/[slug]">) {
         logoSrc={logoSrc}
       />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-5">
+        {stand.isDemo && (
+          <p
+            role="status"
+            className="mb-4 rounded-lg border-2 px-4 py-3 text-base font-medium"
+            style={{ borderColor: brand.applied ? brand.accentStripe : "var(--primary)" }}
+          >
+            {DEMO_BANNER}
+          </p>
+        )}
         <div className="mb-4">
           <PaymentTrust brand={brand} />
         </div>
         {items.length === 0 ? (
-          <p>Nothing is listed right now.</p>
+          <p className="text-lg">This stand hasn&apos;t listed anything yet.</p>
         ) : (
           <Shop
             slug={stand.slug}
             items={items}
             cardReady={cards}
-            saveCardEnabled={PAY_DEFAULTS.saveCardEnabled}
+            saveCardEnabled={PAY_DEFAULTS.saveCardEnabled && !stand.isDemo}
+            payments={stand.payments}
+            methods={methods}
+            demo={stand.isDemo}
           />
         )}
         <PoweredBy brand={brand} />

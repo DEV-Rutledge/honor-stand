@@ -113,6 +113,7 @@ export function route<C = unknown>(handler: Handler<C>) {
 export async function ownerOr401(): Promise<Stand> {
   const stand = await currentStand();
   if (!stand) throw new HttpError(401, "Sign in to manage your stand");
+  if (stand.isDemo) throw new HttpError(403, "This demo stand can't be edited");
   return stand;
 }
 

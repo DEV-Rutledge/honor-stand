@@ -108,6 +108,7 @@ export async function startOnboarding(
   db: Db,
   standId: string,
   origin: string,
+  returnPath = "/manage/payments?stripe=return",
 ): Promise<{ url: string }> {
   if (!stripeConfigured()) throw new StripeNotConfigured();
   const bucket = `stripe-onboard:${standId}`;
@@ -130,7 +131,7 @@ export async function startOnboarding(
     const link = await stripe.createAccountLink(
       row.accountId,
       `${origin}/api/manage/stripe/refresh`,
-      `${origin}/manage/payments?stripe=return`,
+      `${origin}${returnPath}`,
     );
     return { url: link.url };
   } catch (e) {

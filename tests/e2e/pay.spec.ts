@@ -61,9 +61,9 @@ test("a stand without Stripe still checks out the v1 way", async ({ page, browse
   const buyer = await buyerPage(browser, baseURL);
   await buyer.goto(`/s/${slug}`);
   await buyer.getByRole("button", { name: "Add Jam" }).click();
-  await expect(buyer.getByRole("button", { name: "Check out" })).toBeVisible();
-  await buyer.getByRole("button", { name: "Check out" }).click();
-  await expect(buyer.getByTestId("invoice-number")).toBeVisible();
+  await expect(buyer.getByRole("button", { name: "Pay $7.00" })).toBeVisible();
+  await buyer.getByRole("button", { name: "Pay $7.00" }).click();
+  await expect(buyer.getByRole("button", { name: "I left cash in the box" })).toBeVisible();
 });
 
 test("totals under $0.50 do not offer card", async ({ page, browser, baseURL }) => {
@@ -73,6 +73,6 @@ test("totals under $0.50 do not offer card", async ({ page, browser, baseURL }) 
   const buyer = await buyerPage(browser, baseURL);
   await buyer.goto(`/s/${slug}`);
   await buyer.getByRole("button", { name: "Add Sticker" }).click();
-  await expect(buyer.getByRole("button", { name: "Check out" })).toBeVisible();
-  await expect(buyer.getByRole("button", { name: /Pay \$/ })).toHaveCount(0);
+  await expect(buyer.getByRole("button", { name: "Pay $0.25" })).toBeVisible();
+  await expect(buyer.getByRole("button", { name: "I'll pay another way" })).toHaveCount(0);
 });

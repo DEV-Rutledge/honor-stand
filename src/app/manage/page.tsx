@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { card, OwnerShell } from "@/components/chrome";
+import { SetupChecklist } from "@/components/client/setup-checklist";
 import { StockCountForm } from "@/components/client/stock-count-form";
 import { InvoiceCard } from "@/components/invoice-card";
 import { getDb } from "@/db";
@@ -12,6 +13,7 @@ import { checkoutsForStandDay } from "@/services/checkout";
 import { invoicesForDay, needsChecking } from "@/services/invoices";
 import { listProducts } from "@/services/products";
 import { summarize } from "@/services/sales";
+import { setupProgress } from "@/services/setup";
 import { stockCountsForDay } from "@/services/stock-counts";
 import { dailyTally } from "@/services/tally";
 
@@ -42,6 +44,7 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
   );
   const s = summarize(invoices);
   const tracked = products.filter((p) => p.stock !== null);
+  const progress = await setupProgress(db, stand);
   const tally = dailyTally(invoices, {
     endOfDay: day < today,
     checkouts,
@@ -82,6 +85,7 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
   return (
     <OwnerShell standName={stand.name} slug={stand.slug} active="/manage">
       <div className="flex flex-col gap-6">
+        <SetupChecklist progress={progress} />
         <div className="flex items-center gap-3" data-testid="tally-brand">
           {stand.hasLogo && (
             // eslint-disable-next-line @next/next/no-img-element -- owner logo served from this site
@@ -256,7 +260,9 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
           </div>
 
           {invoices.length === 0 ? (
-            <p className="text-muted-foreground">No checkouts on this day.</p>
+            <p className="text-muted-foreground">
+              No sales yet today. When buyers check out, they&apos;ll show up here.
+            </p>
           ) : (
             <div className="flex flex-col gap-3" data-testid="day-invoices">
               {invoices.map((inv) => (
