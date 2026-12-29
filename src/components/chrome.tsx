@@ -103,7 +103,7 @@ export function OwnerShell({
           </ul>
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-6 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
         {children}
       </main>
       <FeedbackMascot />
