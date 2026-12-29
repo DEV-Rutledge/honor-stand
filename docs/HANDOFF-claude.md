@@ -242,7 +242,7 @@ Do not merge, push to `main`, or deploy without Ryan's yes.
 
 ## 2026-12-29 — Live "at the stand today" link
 
-PR: draft against `main` for GitHub issue #9. **Do not merge or deploy without Ryan's yes.**
+PR: https://github.com/DEV-Rutledge/honor-stand/pull/15 (draft, against `main`) for GitHub issue #9. **Do not merge or deploy without Ryan's yes.**
 
 Farmers can share `/s/<slug>/today`, a read-only page that lists current items, prices, optional photos, and availability. The page polls `GET /api/s/<slug>/today` every 20 seconds while the tab is visible, with CDN cache headers so many viewers share one database read. No paid realtime service, cron, or new environment variable.
 
