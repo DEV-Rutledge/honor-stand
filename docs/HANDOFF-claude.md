@@ -63,26 +63,58 @@ That is **one Honor Stand pay tap** after the cart is built. Wallets appear on S
 - Farmer-side Tap to Pay / Terminal is out of scope.
 - Saved-card prefill depends on Stripe Checkout + a Customer on the connected account; Link also covers returning buyers without the checkbox.
 - If Checkout Session create fails after the invoice exists, the buyer is sent to the invoice page to pay another way.
+- Restricted platform keys (`rk_test`) need Connect write permissions. A key missing `connected_account_write` (or a bad/missing key) is handled as a platform setup problem: owners see a friendly message on `/manage/payments`; buyers never see key or permission detail and fall back to cash/Venmo.
+
+## 2026-12-29 — Stripe permission and authentication errors
+
+PR: https://github.com/DEV-Rutledge/honor-stand/pull/4 (draft, against `main`). **Do not merge or deploy without Ryan's yes.**
+
+Connect onboarding failed in production-like setup because `STRIPE_SECRET_KEY` was a restricted `rk_test` key without `connected_account_write`. Stripe raised `StripePermissionError` / `more_permissions_required`, and `/manage/payments` showed a generic failure.
+
+What changed:
+
+- Stripe permission errors, `more_permissions_required`, and authentication errors from a bad or missing platform key are mapped in the Stripe client (`src/lib/stripe.ts`) before they reach owners or buyers.
+- `/manage/payments` and related owner routes show: card payments can't be set up right now because the site's Stripe connection needs more permissions, and the site admin should check the Stripe key. Key values and stack traces are never shown.
+- The server logs a concise line with the Stripe error type, code, and missing permission name when Stripe provides it. Secrets are not logged.
+- Buyers never see that owner message. If card checkout cannot start for this reason, one-step pay falls back to the invoice screen with cash/Venmo (and the other enabled options), same as a stand that is not connected.
+- Setup docs now say the platform key must be a standard `sk_test` secret key, or a restricted key with Connect write permissions.
+- Connect onboarding (`startOnboarding`) now counts only successful Account Link creations toward the 10/hour per-stand limit. Failed attempts (permission, auth, Connect not enabled, or any other error) refund the slot.
+- Onboarding never shows the generic "Something went wrong on our side" for missing/invalid keys, missing permissions, or Connect not enabled on the platform account. Owners see a clear setup message instead.
+
+### Existing rate-limit lockout
+
+The counter lives in Postgres table `rate_events`, bucket `stripe-onboard:<stand_id>`. `allow()` only counts rows from the last hour (`windowSeconds = 3600`). Failed attempts recorded before this fix **clear by themselves when that hour rolls over**. No deploy-time migration is required.
+
+If Ryan wants one stand unlocked immediately, look up the stand id and delete only that bucket:
+
+```sql
+-- stand id is stands.id for the locked-out stand
+delete from rate_events where bucket = 'stripe-onboard:<stand_id>';
+```
+
+That is safe: it only removes onboarding rate-limit events for that one stand. Do not truncate `rate_events`. After this change, new failures no longer add rows.
+
+Do not merge, push to `main`, or deploy without Ryan's yes.
 
 ## Env vars (names only, never values)
 
-| Name | Needed? | Vercel environments |
-| --- | --- | --- |
-| `DATABASE_URL` | Yes, for the app to serve requests | Production, Preview (already set for v1) |
-| `STRIPE_SECRET_KEY` | Yes, to offer card checkout (test mode) | Production, Preview (Ryan already set) |
-| `STRIPE_WEBHOOK_SECRET` | Yes, after merge, for webhook confirmation | Production, Preview. Add after the Connect webhook exists. Missing secret: webhook returns 503; build and startup do not crash. |
-| `NEXT_PUBLIC_APP_URL` | No | Not used. Return URLs use the request origin. |
-| Connect client id | No | Account Links, not OAuth. |
-| Stripe publishable key | No | Hosted Checkout is a server redirect. |
-| `PAY_SAVE_CARD`, `PAY_CHECKOUT_EXPIRES_MINUTES`, `PAY_STRIPE_OVERRIDES_NOT_RECEIVED`, `PAY_CARD_TOGGLE` | No | Optional overrides on Production and Preview. Unset uses `src/lib/pay-defaults.ts`. |
-| `STRIPE_MOCK`, `E2E` | CI / local e2e only | Do not set on Vercel. |
+| Name                                                                                                    | Needed?                                                                                                                             | Vercel environments                                                                                                             |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                                          | Yes, for the app to serve requests                                                                                                  | Production, Preview (already set for v1)                                                                                        |
+| `STRIPE_SECRET_KEY`                                                                                     | Yes, to offer card checkout (test mode). Standard `sk_test` secret key, or restricted `rk_test` key with Connect write permissions. | Production, Preview (Ryan already set)                                                                                          |
+| `STRIPE_WEBHOOK_SECRET`                                                                                 | Yes, after merge, for webhook confirmation                                                                                          | Production, Preview. Add after the Connect webhook exists. Missing secret: webhook returns 503; build and startup do not crash. |
+| `NEXT_PUBLIC_APP_URL`                                                                                   | No                                                                                                                                  | Not used. Return URLs use the request origin.                                                                                   |
+| Connect client id                                                                                       | No                                                                                                                                  | Account Links, not OAuth.                                                                                                       |
+| Stripe publishable key                                                                                  | No                                                                                                                                  | Hosted Checkout is a server redirect.                                                                                           |
+| `PAY_SAVE_CARD`, `PAY_CHECKOUT_EXPIRES_MINUTES`, `PAY_STRIPE_OVERRIDES_NOT_RECEIVED`, `PAY_CARD_TOGGLE` | No                                                                                                                                  | Optional overrides on Production and Preview. Unset uses `src/lib/pay-defaults.ts`.                                             |
+| `STRIPE_MOCK`, `E2E`                                                                                    | CI / local e2e only                                                                                                                 | Do not set on Vercel.                                                                                                           |
 
 ## What Ryan still does (himself)
 
 Stripe test-mode setup:
 
 1. Honor Stand has its own Stripe test-mode sandbox. Finish turning on Connect.
-2. `STRIPE_SECRET_KEY` is already on Vercel Production and Preview. Never commit or paste values.
+2. `STRIPE_SECRET_KEY` is already on Vercel Production and Preview. Never commit or paste values. Use a standard `sk_test` secret key, or a restricted key with Connect write permissions.
 3. After merge, add a Connect webhook at `https://honorstand.rutledgelogic.com/api/stripe/webhook`, scope **Connected accounts**, events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `account.updated`, `account.application.deauthorized`. Then set `STRIPE_WEBHOOK_SECRET` on Production and Preview. If Preview deployments should receive webhooks too, add a second endpoint for that preview URL.
 4. Set Connect branding for the hosted onboarding screens.
 5. Connect a test account from `/manage/payments` and pay with Stripe test cards (for example `4242424242424242`).

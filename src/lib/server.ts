@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { getDb } from "@/db";
+import { isOwnerStripeSetupError } from "@/lib/stripe";
 import { NotFound } from "@/services/products";
 import { authenticate, RateLimited, type Stand } from "@/services/stands";
 
@@ -95,6 +96,8 @@ export function route<C = unknown>(handler: Handler<C>) {
       if (e instanceof NotFound)
         return NextResponse.json({ error: e.message || "Not found" }, { status: 404 });
       if (e instanceof RateLimited) return NextResponse.json({ error: e.message }, { status: 429 });
+      if (isOwnerStripeSetupError(e))
+        return NextResponse.json({ error: e.message }, { status: 503 });
       if (e instanceof SyntaxError)
         return NextResponse.json({ error: "That request wasn't valid JSON" }, { status: 400 });
       console.error(e);
