@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { currentStand, requestOrigin } from "@/lib/server";
+import { StripeConnectNotEnabled, StripeKeyError, StripeNotConfigured } from "@/lib/stripe";
 import { startOnboarding } from "@/services/stand-stripe";
 
 /** Stripe Account Links land here when a link expires. Owner cookie required; then a fresh link. */
@@ -10,7 +11,15 @@ export async function GET() {
   try {
     const { url } = await startOnboarding(await getDb(), stand.id, await requestOrigin());
     return NextResponse.redirect(url);
-  } catch {
-    return NextResponse.redirect(new URL("/manage/payments?stripe=error", await requestOrigin()));
+  } catch (e) {
+    const q =
+      e instanceof StripeKeyError
+        ? "permission"
+        : e instanceof StripeConnectNotEnabled
+          ? "setup"
+          : e instanceof StripeNotConfigured
+            ? "config"
+            : "error";
+    return NextResponse.redirect(new URL(`/manage/payments?stripe=${q}`, await requestOrigin()));
   }
 }

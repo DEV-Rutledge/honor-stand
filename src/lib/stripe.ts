@@ -23,6 +23,160 @@ export class StripeNotConfigured extends Error {
   }
 }
 
+/** Owner-facing copy. Never include key values, Stripe messages, or stack traces. */
+export const STRIPE_KEY_OWNER_MESSAGE =
+  "Card payments can't be set up right now because this site's Stripe connection needs more permissions. The site admin should check the Stripe key.";
+
+/** Buyer-facing copy when card checkout fails for a platform key problem. */
+export const STRIPE_KEY_BUYER_MESSAGE =
+  "Card payment isn't available right now. You can pay another way below.";
+
+/** Owner-facing copy when the platform Stripe account has not turned on Connect. */
+export const STRIPE_CONNECT_OWNER_MESSAGE =
+  "Card payments can't be set up right now because Stripe Connect isn't turned on for this site's Stripe account. The site admin should enable Connect in the Stripe Dashboard.";
+
+/**
+ * Platform Stripe key is missing permissions or cannot authenticate.
+ * Distinct from the SDK's StripeConnectionError (network failures).
+ */
+export class StripeKeyError extends Error {
+  constructor() {
+    super(STRIPE_KEY_OWNER_MESSAGE);
+    this.name = "StripeKeyError";
+  }
+}
+
+export class StripeConnectNotEnabled extends Error {
+  constructor() {
+    super(STRIPE_CONNECT_OWNER_MESSAGE);
+    this.name = "StripeConnectNotEnabled";
+  }
+}
+
+export function isOwnerStripeSetupError(
+  e: unknown,
+): e is StripeKeyError | StripeNotConfigured | StripeConnectNotEnabled {
+  return (
+    e instanceof StripeKeyError ||
+    e instanceof StripeNotConfigured ||
+    e instanceof StripeConnectNotEnabled
+  );
+}
+
+type StripeLikeError = {
+  type?: unknown;
+  code?: unknown;
+  statusCode?: unknown;
+  message?: unknown;
+  raw?: { code?: unknown; message?: unknown; type?: unknown };
+};
+
+const KEY_ERROR_TYPES = new Set(["StripePermissionError", "StripeAuthenticationError"]);
+const KEY_ERROR_CODES = new Set([
+  "more_permissions_required",
+  "api_key_expired",
+  "secret_key_required",
+]);
+
+function asStripeLike(e: unknown): StripeLikeError | null {
+  return e && typeof e === "object" ? (e as StripeLikeError) : null;
+}
+
+function stripeErrorField(e: StripeLikeError, key: "type" | "code"): string {
+  const direct = e[key];
+  if (typeof direct === "string" && direct) return direct;
+  const raw = e.raw?.[key];
+  return typeof raw === "string" ? raw : "";
+}
+
+/** True for restricted-key permission failures and bad/missing platform keys. */
+export function isStripeKeyError(e: unknown): boolean {
+  if (e instanceof StripeKeyError) return true;
+  const err = asStripeLike(e);
+  if (!err) return false;
+  const type = stripeErrorField(err, "type");
+  const code = stripeErrorField(err, "code");
+  if (KEY_ERROR_TYPES.has(type) || KEY_ERROR_CODES.has(code)) return true;
+  if (err.statusCode === 401 || err.statusCode === 403) return true;
+  return false;
+}
+
+const CONNECT_NOT_ENABLED =
+  /signed up for Connect|Connect is not enabled|enable Connect|platform profile for Connect/i;
+
+/** True when Stripe says the platform account has not turned on Connect. */
+export function isStripeConnectNotEnabled(e: unknown): boolean {
+  if (e instanceof StripeConnectNotEnabled) return true;
+  const err = asStripeLike(e);
+  if (!err) return false;
+  const message = typeof err.message === "string" ? err.message : "";
+  const rawMessage = typeof err.raw?.message === "string" ? err.raw.message : "";
+  return CONNECT_NOT_ENABLED.test(`${message} ${rawMessage}`);
+}
+
+const PERMISSION_NAME = /\b((?:rak_)?[a-z][a-z0-9]*(?:_[a-z0-9]+)*_(?:read|write))\b/;
+
+/** Missing permission name from a Stripe error, if the API included one. Never a key. */
+export function stripeMissingPermission(e: unknown): string | null {
+  const err = asStripeLike(e);
+  if (!err) return null;
+  const message = typeof err.message === "string" ? err.message : "";
+  const rawMessage = typeof err.raw?.message === "string" ? err.raw.message : "";
+  const match = `${message} ${rawMessage}`.match(PERMISSION_NAME);
+  return match?.[1] ?? null;
+}
+
+function logStripeKeyError(e: unknown) {
+  const err = asStripeLike(e);
+  const type = err ? stripeErrorField(err, "type") || "unknown" : "unknown";
+  const code = err ? stripeErrorField(err, "code") || "unknown" : "unknown";
+  const permission = stripeMissingPermission(e) ?? "unknown";
+  console.error(`Stripe key error: type=${type} code=${code} permission=${permission}`);
+}
+
+function logStripeConnectError(e: unknown) {
+  const err = asStripeLike(e);
+  const type = err ? stripeErrorField(err, "type") || "unknown" : "unknown";
+  const code = err ? stripeErrorField(err, "code") || "unknown" : "unknown";
+  console.error(`Stripe Connect setup error: type=${type} code=${code}`);
+}
+
+/** Convert Stripe permission/auth/Connect-setup failures into owner-safe errors. */
+export function rethrowStripeError(e: unknown): never {
+  if (isOwnerStripeSetupError(e)) throw e;
+  if (isStripeKeyError(e)) {
+    logStripeKeyError(e);
+    throw new StripeKeyError();
+  }
+  if (isStripeConnectNotEnabled(e)) {
+    logStripeConnectError(e);
+    throw new StripeConnectNotEnabled();
+  }
+  throw e;
+}
+
+function wrapStripePort(port: StripePort): StripePort {
+  const wrap =
+    <A extends unknown[], R>(fn: (...args: A) => Promise<R>) =>
+    async (...args: A): Promise<R> => {
+      try {
+        return await fn(...args);
+      } catch (e) {
+        rethrowStripeError(e);
+      }
+    };
+  return {
+    createStandardAccount: wrap(port.createStandardAccount.bind(port)),
+    createAccountLink: wrap(port.createAccountLink.bind(port)),
+    retrieveAccount: wrap(port.retrieveAccount.bind(port)),
+    createCustomer: wrap(port.createCustomer.bind(port)),
+    createCheckoutSession: wrap(port.createCheckoutSession.bind(port)),
+    retrieveCheckoutSession: wrap(port.retrieveCheckoutSession.bind(port)),
+    expireCheckoutSession: wrap(port.expireCheckoutSession.bind(port)),
+    constructEvent: port.constructEvent.bind(port),
+  };
+}
+
 export type ConnectedAccount = {
   id: string;
   chargesEnabled: boolean;
@@ -121,6 +275,8 @@ function realPort(): StripePort {
       try {
         return asAccount(await stripe.accounts.create({ type: "standard" }));
       } catch (e) {
+        // Permission/auth failures are not a missing `type=standard` capability.
+        if (isStripeKeyError(e)) throw e;
         // New platforms may not offer type=standard; this is the Standard-equivalent controller.
         const msg = e instanceof Error ? e.message : "";
         if (!/standard|type/i.test(msg)) throw e;
@@ -222,15 +378,15 @@ export function setStripeForTests(port: StripePort | null) {
 }
 
 export async function getStripe(): Promise<StripePort> {
-  if (g.__honorStandStripe) return g.__honorStandStripe;
+  if (g.__honorStandStripe) return wrapStripePort(g.__honorStandStripe);
   if (stripeMockEnabled()) {
     const { mockStripePort } = await import("./stripe-mock");
     g.__honorStandStripe = mockStripePort();
-    return g.__honorStandStripe;
+    return wrapStripePort(g.__honorStandStripe);
   }
   if (!stripeConfigured()) throw new StripeNotConfigured();
   g.__honorStandStripe = realPort();
-  return g.__honorStandStripe;
+  return wrapStripePort(g.__honorStandStripe);
 }
 
 /** Local HMAC check. Does not call Stripe's API. */
