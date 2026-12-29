@@ -134,3 +134,65 @@ Account Link return: `/manage/payments?stripe=return`. Refresh: `/api/manage/str
 - `.factory/spec.md`: v1
 - Uploaded spec used in this build: `SPEC-pay-at-stand.md`
 - Named Free Products path: `/workspace/free-products/honor-stand/SPEC-pay-at-stand.md`
+
+## Dec 29, 2026: Stand branding
+
+This note is for the Claude engineering team. The repo is public: no keys, real business names, client details, or pricing.
+
+### What was built
+
+Farmers get one **Branding** tab at `/manage/branding` for stand name, tagline, logo, colors and an optional sign photo. Saved branding carries onto the buyer page, invoice/receipt, daily tally and printed sign. Logo generation is only a disabled **Logo design · coming soon** entry.
+
+- Spec: GitHub issue #5, also attached during the build as `SPEC-stand-branding.md`
+- Named Free Products path: `/workspace/free-products/honor-stand/SPEC-stand-branding.md`
+- Built on `main` `62f7580` (includes PR #3)
+- Draft PR against `main`. **Do not merge or deploy without Ryan's yes.**
+
+Slices:
+
+1. Migration `003_stand_branding`, branding schema, resolver, farm-stand sign presets.
+2. Branding tab, live buyer and sign previews, "Make it yours (optional)" after stand creation, Print tab link.
+3. Buyer page and invoice/receipt branding.
+4. Sign photo in Postgres, sign inherits brand colors, sign-only tagline and color overrides.
+5. Daily tally header, optional stand name on large labels, Stripe branding help note, coming-soon entry.
+
+### Decisions / calls
+
+- Unsaved stands, including stands created after this ships, keep today's Prism look until the farmer saves branding.
+- Owner app chrome stays the current look. Branding applies to buyer-facing surfaces, the printed sign, and a light tally header.
+- "Powered by Honor Stand" always shows on the buyer page, receipt and sign.
+- Shared tagline stays in `sign.tagline`. Sign override is `sign.taglineOverride`.
+- Sign uses brand colors unless `sign.useOwnColors` is on. Migration turns that on for stands whose saved sign colors were not default white/black, so Prism purple and Charcoal signs keep those hex values as Custom.
+- Wood preset is `#684828` on cream, slightly darker than the spec's `#6B4A2B`, so the existing 7:1 sign-theme test still passes (the spec pair measured 6.997:1).
+- Sign photos are resized in the browser to 1600 px, re-encoded, EXIF dropped, stored as `bytea`, served from `/api/sign-photo/[slug]` with the same `nosniff` and `default-src 'none'` headers as logos.
+- Stripe Checkout is not restyled. The Payments page shows the help note next to the Stripe connection. That note is a sibling of `StripeConnect`, so it can merge before or after draft PR #4.
+- No Bitter/Karla webfonts in this build: buyer pages keep Space Grotesk so the owner/buyer type stays consistent until Ryan decides the farm-stand chrome.
+
+### Unconfirmed defaults (one config spot: `src/lib/brand-defaults.ts`)
+
+1. Owner app keeps its current look (`ownerAppKeepsCurrentLook: true`).
+2. "Powered by Honor Stand" always shows (`poweredByAlwaysShows: true`).
+3. Existing stands keep their current look until the farmer saves branding (`unsavedStandsKeepCurrentLook: true`). New stands use the same rule.
+
+### Open issues
+
+- Ryan still needs to confirm the three defaults above.
+- Stripe branding help-note wording was checked against Stripe's public docs (Dashboard Branding settings; direct charges use the connected account). It was not clicked through in a live Stripe test Dashboard from this build.
+- Logo add-on remains Phase 2. No generator, price or payment.
+- PR #4 is still open and also touches `/manage/payments`. Rebase if it merges first.
+
+### Next steps
+
+1. Ryan reviews the draft PR. Do not merge, push to `main`, or deploy from this work.
+2. After merge (Ryan only): existing stands keep today's look until each farmer saves branding.
+3. If PR #4 lands first, rebase this branch and keep the Stripe branding note as a small Payments-page addition.
+
+### Where inputs live
+
+- Issue #5: Stand branding spec
+- Uploaded spec used in this build: `SPEC-stand-branding.md`
+- Named Free Products path: `/workspace/free-products/honor-stand/SPEC-stand-branding.md`
+
+## 2026-12-29 — Merged `main` into stand branding (PR #6)
+
+Merged `origin/main` (PR #4 Stripe error messages and onboarding rate-limit) into `cursor/stand-branding-cc2b` with a merge commit. The only conflict was `src/app/manage/payments/page.tsx`: kept PR #4 owner Stripe setup error handling (`initialError`) and PR #6 `StripeBrandingNote`. Migration `003_stand_branding` stayed numbered 003 because `main` had no 003. Branding and PR #4 error/rate-limit behavior both remain. Do not merge or deploy without Ryan's yes.

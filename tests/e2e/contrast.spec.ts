@@ -71,6 +71,37 @@ async function measure(page: Page): Promise<Omit<Row, "page">[]> {
   });
 }
 
+test("branded buyer, receipt and tally pages meet WCAG AA contrast", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(90_000);
+  const { slug } = await startStand(page, "Brand Contrast");
+  await addProduct(page, "Honey", "12");
+  await setVenmoAndCash(page, "brand-contrast");
+  await page.goto("/manage/branding");
+  await page.getByRole("button", { name: "Hollow navy" }).click();
+  await page.getByLabel("Tagline (optional)").fill("From the hollow");
+  await page.getByRole("button", { name: "Save branding" }).click();
+  await expect(page.getByText("Branding saved.")).toBeVisible();
+
+  const buyer = await buyerPage(browser, baseURL);
+  await buyer.goto(`/s/${slug}`);
+  const standFails = (await measure(buyer)).filter((r) => r.ratio < r.need);
+  expect(standFails, JSON.stringify(standFails, null, 2)).toEqual([]);
+  await buyer.getByRole("button", { name: "Add Honey" }).click();
+  await buyer.getByRole("button", { name: "Check out" }).click();
+  await buyer.getByRole("button", { name: /with Cash/ }).click();
+  await buyer.getByRole("button", { name: "I left cash in the box" }).click();
+  await expect(buyer.getByTestId("receipt")).toBeVisible();
+  const receiptFails = (await measure(buyer)).filter((r) => r.ratio < r.need);
+  expect(receiptFails, JSON.stringify(receiptFails, null, 2)).toEqual([]);
+  await page.goto("/manage");
+  const tallyFails = (await measure(page)).filter((r) => r.ratio < r.need);
+  expect(tallyFails, JSON.stringify(tallyFails, null, 2)).toEqual([]);
+});
+
 test("all text meets WCAG AA contrast (criterion 12)", async ({ page, browser, baseURL }, info) => {
   test.setTimeout(90_000);
   const { slug } = await startStand(page, "Contrast Stand");
@@ -101,6 +132,7 @@ test("all text meets WCAG AA contrast (criterion 12)", async ({ page, browser, b
     ["products", "/manage/products"],
     ["payments", "/manage/payments"],
     ["print labels", "/manage/print"],
+    ["branding", "/manage/branding"],
     ["settings", "/manage/settings"],
   ] as const) {
     await page.goto(url);

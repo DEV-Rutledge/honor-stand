@@ -168,7 +168,7 @@ export function Shop({
         Scan an item label
       </Button>
       {toast && (
-        <p role="status" className="rounded-md bg-lavender px-3 py-2 font-medium">
+        <p role="status" className="rounded-md border bg-card px-3 py-2 font-medium">
           {toast}
         </p>
       )}

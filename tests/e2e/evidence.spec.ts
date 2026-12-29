@@ -25,6 +25,12 @@ test("evidence", async ({ page, browser, baseURL }, info) => {
   await shot(page, "owner-products", w);
   await setVenmoAndCash(page, "sunny-acres");
   await shot(page, "owner-payments", w);
+  await page.goto("/manage/branding");
+  await page.getByLabel("Tagline (optional)").fill("Fresh eggs, honey and flowers");
+  await page.getByRole("button", { name: "Stand green" }).click();
+  await page.getByRole("button", { name: "Save branding" }).click();
+  await expect(page.getByText("Branding saved.")).toBeVisible();
+  await shot(page, "owner-branding", w);
 
   const buyer = await buyerPage(browser, baseURL);
   await buyer.setViewportSize(info.project.use.viewport!);
@@ -59,8 +65,6 @@ test("evidence", async ({ page, browser, baseURL }, info) => {
   await page.getByLabel("Label sheet").selectOption("avery-22807");
   await shot(page, "print-labels-round", w);
   await page.goto("/manage/print?tab=sign");
-  await page.getByLabel("Tagline (optional)").fill("Fresh eggs, honey and flowers");
-  await page.getByLabel("Colors").selectOption("forest");
   await shot(page, "print-sign", w);
   await page.getByLabel("Size").selectOption("tent");
   await shot(page, "print-sign-tent", w);

@@ -9,13 +9,14 @@ export const SIGN_SIZES = [
 ] as const;
 export type SignSizeId = (typeof SIGN_SIZES)[number]["id"];
 
-/** Ready-made color pairs. Each passes 7:1 (checked in tests). */
+/** Ready-made color pairs. Each passes 7:1 (checked in tests). Farm-stand presets replace Prism purple and Charcoal. */
 export const SIGN_THEMES = [
   { id: "classic", name: "Classic black and white", bg: "#ffffff", fg: "#111111" },
+  { id: "stand-green", name: "Stand green", bg: "#2f5d3a", fg: "#ffffff" },
+  { id: "hollow-navy", name: "Hollow navy", bg: "#1f3f5b", fg: "#f6f0e1" },
+  { id: "wood", name: "Wood", bg: "#684828", fg: "#f6f0e1" },
   { id: "barn", name: "Barn red", bg: "#7a1f1f", fg: "#ffffff" },
   { id: "forest", name: "Forest green", bg: "#1f4d2b", fg: "#ffffff" },
-  { id: "prism", name: "Prism purple", bg: "#4c3390", fg: "#ffffff" },
-  { id: "charcoal", name: "Charcoal", bg: "#232326", fg: "#f4f2f7" },
   { id: "sky", name: "Sky", bg: "#e8f3ff", fg: "#0b3a66" },
   { id: "sunflower", name: "Sunflower", bg: "#ffe08a", fg: "#232326" },
   { id: "kraft", name: "Kraft paper", bg: "#ead9b8", fg: "#3b2a1a" },
@@ -51,6 +52,9 @@ export const signSchema = z
     fg: hex.default("#111111"),
     showPayments: z.boolean().default(true),
     size: z.enum(SIGN_SIZES.map((s) => s.id) as [SignSizeId, ...SignSizeId[]]).default("letter"),
+    taglineOverride: z.string().trim().max(80).default(""),
+    useOwnColors: z.boolean().default(false),
+    showPhoto: z.boolean().default(true),
   })
   .refine((s) => contrast(s.bg, s.fg) >= MIN_SIGN_CONTRAST, {
     message:
@@ -67,6 +71,9 @@ export const defaultSign = (standName: string): Sign => ({
   fg: "#111111",
   showPayments: true,
   size: "letter",
+  taglineOverride: "",
+  useOwnColors: false,
+  showPhoto: true,
 });
 
 export const MAX_LOGO_BYTES = 300 * 1024;

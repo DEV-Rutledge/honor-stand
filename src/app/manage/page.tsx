@@ -6,6 +6,7 @@ import { InvoiceCard } from "@/components/invoice-card";
 import { getDb } from "@/db";
 import { formatCents } from "@/lib/money";
 import { METHOD_LABEL, METHODS } from "@/lib/payments";
+import { resolveBrand } from "@/lib/branding";
 import { requireStand, todayIn } from "@/lib/server";
 import { checkoutsForStandDay } from "@/services/checkout";
 import { invoicesForDay, needsChecking } from "@/services/invoices";
@@ -72,9 +73,31 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
   const itemsLine = (items: { name: string; qty: number }[]) =>
     items.length ? items.map((i) => `${i.qty} ${i.name}`).join(", ") : "nothing yet";
 
+  const brand = resolveBrand({
+    branding: stand.branding,
+    sign: stand.sign,
+    hasPhoto: stand.hasSignPhoto,
+  });
+
   return (
     <OwnerShell standName={stand.name} slug={stand.slug} active="/manage">
       <div className="flex flex-col gap-6">
+        <div className="flex items-center gap-3" data-testid="tally-brand">
+          {stand.hasLogo && (
+            // eslint-disable-next-line @next/next/no-img-element -- owner logo served from this site
+            <img
+              src={`/api/logo/${stand.slug}`}
+              alt=""
+              className="size-8 rounded-md bg-white object-contain"
+            />
+          )}
+          <p className="font-semibold">{stand.name}</p>
+        </div>
+        <div
+          className="h-1 rounded-full"
+          style={{ background: brand.applied ? brand.accentStripe : "var(--primary)" }}
+          aria-hidden
+        />
         {check.length > 0 && (
           <section aria-labelledby="check" className="flex flex-col gap-3">
             <h2 id="check" className="text-xl font-semibold">

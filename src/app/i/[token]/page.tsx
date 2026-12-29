@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BrandSurface, BuyerHeader, PaymentTrust, PoweredBy } from "@/components/brand-frame";
 import { ConfirmingPayment } from "@/components/client/confirming";
 import { Pay, type PayOption } from "@/components/client/pay";
 import { getDb } from "@/db";
+import { resolveBrand } from "@/lib/branding";
 import { formatCents } from "@/lib/money";
 import { PAY_DEFAULTS } from "@/lib/pay-defaults";
 import {
@@ -17,6 +19,7 @@ import {
 import { canOfferCard, confirmFromReturn } from "@/services/checkout";
 import { invoiceByToken } from "@/services/invoices";
 import { cardReady, getStandStripe } from "@/services/stand-stripe";
+import { standById } from "@/services/stands";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your invoice · Honor Stand", robots: { index: false } };
@@ -33,12 +36,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
   const found = await invoiceByToken(db, token);
   if (!found) notFound();
   const { invoice: inv } = found;
-  const [stand] = await db.query<{
-    name: string;
-    slug: string;
-    time_zone: string;
-    payments: unknown;
-  }>("select name, slug, time_zone, payments from stands where id = $1", [found.standId]);
+  const stand = await standById(db, found.standId);
   if (!stand) notFound();
   const payments = paymentsSchema
     .catch({ venmo: "", cashapp: "", paypal: "", square: "", cash: true })
@@ -56,26 +54,31 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
     cardReady(await getStandStripe(db, found.standId)),
   );
   const when = new Intl.DateTimeFormat("en-US", {
-    timeZone: stand.time_zone,
+    timeZone: stand.timeZone,
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
   });
   const confirming = paid && inv.status !== "received";
+  const brand = resolveBrand({
+    branding: stand.branding,
+    sign: stand.sign,
+    hasPhoto: stand.hasSignPhoto,
+  });
+  const logoSrc = stand.hasLogo ? `/api/logo/${stand.slug}` : null;
 
   return (
-    <>
-      <header className="band-dark px-5 py-5">
-        <div className="mx-auto max-w-3xl">
-          <p className="text-sm text-muted-foreground">{stand.name}</p>
-          <h1 className="text-3xl font-semibold" data-testid="invoice-number">
-            Invoice #{inv.number}
-          </h1>
-        </div>
-      </header>
-      <div className="prism-rule" />
+    <BrandSurface brand={brand}>
+      <BuyerHeader
+        brand={brand}
+        name={`Invoice #${inv.number}`}
+        kicker={stand.name}
+        logoSrc={logoSrc}
+        titleTestId="invoice-number"
+      />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-5 py-5">
+        <PaymentTrust brand={brand} />
         <section aria-label="Items" className="rounded-lg border bg-card p-4">
           <ul className="flex flex-col gap-1">
             {inv.lines.map((l, i) => (
@@ -131,7 +134,8 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
           inv.status === "not_received") && (
           <section
             aria-label="Receipt"
-            className="rounded-lg border-2 border-primary bg-card p-4"
+            className={`rounded-lg border-2 bg-card p-4 ${brand.applied ? "" : "border-primary"}`}
+            style={brand.applied ? { borderColor: brand.accentStripe } : undefined}
             data-testid="receipt"
           >
             <p className="text-2xl font-semibold">Thank you!</p>
@@ -160,6 +164,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
           </section>
         )}
       </main>
-    </>
+      <PoweredBy brand={brand} />
+    </BrandSurface>
   );
 }

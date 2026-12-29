@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BrandSurface, BuyerHeader, PaymentTrust, PoweredBy } from "@/components/brand-frame";
 import { Shop } from "@/components/client/shop";
 import { getDb } from "@/db";
+import { resolveBrand } from "@/lib/branding";
 import { PAY_DEFAULTS } from "@/lib/pay-defaults";
 import { isSoldOut, listProducts } from "@/services/products";
 import { cardReady, getStandStripe } from "@/services/stand-stripe";
@@ -30,27 +32,25 @@ export default async function StandPage({ params }: PageProps<"/s/[slug]">) {
     note: p.note,
     soldOut: isSoldOut(p),
   }));
+  const brand = resolveBrand({
+    branding: stand.branding,
+    sign: stand.sign,
+    hasPhoto: stand.hasSignPhoto,
+  });
+  const logoSrc = stand.hasLogo ? `/api/logo/${stand.slug}` : null;
 
   return (
-    <>
-      <header className="band-dark px-5 py-5">
-        <div className="mx-auto flex max-w-3xl items-center gap-3">
-          {stand.hasLogo && (
-            // eslint-disable-next-line @next/next/no-img-element -- owner logo served from this site
-            <img
-              src={`/api/logo/${stand.slug}`}
-              alt=""
-              className="size-12 rounded-md bg-white object-contain"
-            />
-          )}
-          <div>
-            <h1 className="text-2xl font-semibold">{stand.name}</h1>
-            <p className="text-sm text-muted-foreground">Add what you took, then check out.</p>
-          </div>
-        </div>
-      </header>
-      <div className="prism-rule" />
+    <BrandSurface brand={brand}>
+      <BuyerHeader
+        brand={brand}
+        name={stand.name}
+        tagline={brand.applied ? brand.buyerTagline : "Add what you took, then check out."}
+        logoSrc={logoSrc}
+      />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-5">
+        <div className="mb-4">
+          <PaymentTrust brand={brand} />
+        </div>
         {items.length === 0 ? (
           <p>Nothing is listed right now.</p>
         ) : (
@@ -61,7 +61,8 @@ export default async function StandPage({ params }: PageProps<"/s/[slug]">) {
             saveCardEnabled={PAY_DEFAULTS.saveCardEnabled}
           />
         )}
+        <PoweredBy brand={brand} />
       </main>
-    </>
+    </BrandSurface>
   );
 }

@@ -76,12 +76,11 @@ test("the sign has a title line, tagline, footer, logo, colors and sizes (criter
   await setVenmoAndCash(page, "sunny-acres");
   await page.goto("/manage/print?tab=sign");
   await page.getByLabel("Title line").fill("Sunny Acres Farm Stand");
-  await page.getByLabel("Tagline (optional)").fill("Fresh eggs and honey");
   await page.getByLabel("Footer line (optional)").fill("Thank you for supporting our farm");
-  await page.getByLabel("Colors").selectOption("forest");
+  await page.getByLabel("Use different colors for the sign").check();
+  await page.getByLabel("Colors", { exact: true }).selectOption("forest");
   const sign = page.locator("[data-sign]");
   await expect(sign).toContainText("Sunny Acres Farm Stand");
-  await expect(sign).toContainText("Fresh eggs and honey");
   await expect(sign).toContainText("Thank you for supporting our farm");
   await expect(sign).toContainText("Pay directly: Venmo @sunny-acres · Cash");
   await expect(sign).toHaveCSS("background-color", "rgb(31, 77, 43)");
@@ -89,29 +88,42 @@ test("the sign has a title line, tagline, footer, logo, colors and sizes (criter
   const qrFill = await page.locator("[data-sign-qr] svg path").first().getAttribute("fill");
   expect(["#ffffff", "#000000"]).toContain(qrFill);
 
+  await page.getByRole("button", { name: "Save sign" }).click();
+  await expect(page.getByText("Sign saved.")).toBeVisible();
+
+  await page.goto("/manage/branding");
   await page
     .getByLabel("Logo (PNG, JPG or WebP, up to 300 KB)")
     .setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: PNG_1PX });
   await expect(page.getByText("Logo added.")).toBeVisible();
+  await page.getByLabel("Tagline (optional)").fill("Fresh eggs and honey");
+  await page.getByRole("button", { name: "Save branding" }).click();
+  await expect(page.getByText("Branding saved.")).toBeVisible();
+  await page.goto("/manage/print?tab=sign");
   await expect(sign.locator("img")).toHaveAttribute("src", /\/api\/logo\//);
+  await expect(sign).toContainText("Fresh eggs and honey");
+  await page.goto("/manage/branding");
   await page.getByLabel("Logo (PNG, JPG or WebP, up to 300 KB)").setInputFiles({
     name: "evil.png",
     mimeType: "image/png",
     buffer: Buffer.from("<svg onload=alert(1)>"),
   });
   await expect(page.getByText("Use a PNG, JPG or WebP image")).toBeVisible();
+  await page.goto("/manage/print?tab=sign");
+  await page.getByLabel("Use different colors for the sign").check();
 
   await page.getByRole("button", { name: "Save sign" }).click();
   await expect(page.getByText("Sign saved.")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Title line")).toHaveValue("Sunny Acres Farm Stand");
 
+  await page.getByLabel("Use different colors for the sign").check();
   await page.getByLabel("Background color").fill("#ffffff");
   await page.getByLabel("Text color").fill("#eeeeee");
   await expect(page.getByText(/too close to read/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Save sign" })).toBeDisabled();
 
-  await page.getByLabel("Colors").selectOption("classic");
+  await page.getByLabel("Colors", { exact: true }).selectOption("classic");
   for (const [id, w, h] of [
     ["letter", 8.5, 11],
     ["tabloid", 11, 17],
