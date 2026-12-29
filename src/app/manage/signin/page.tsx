@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Footer, PublicHeader } from "@/components/chrome";
+import { Footer, OwnerSigninHeader } from "@/components/chrome";
+import { BRAND_DEFAULTS } from "@/lib/brand-defaults";
 import { SigninForm } from "./signin-form";
 
 export const metadata: Metadata = { title: "Sign in · Honor Stand", robots: { index: false } };
@@ -8,12 +9,12 @@ export const metadata: Metadata = { title: "Sign in · Honor Stand", robots: { i
 export default function SigninPage() {
   return (
     <>
-      <PublicHeader>
+      <OwnerSigninHeader>
         <h1 className="mt-3 text-3xl font-semibold">Manage your stand</h1>
         <p className="mt-2 text-muted-foreground">
           Scan the QR code on your owner card, or paste its key below.
         </p>
-      </PublicHeader>
+      </OwnerSigninHeader>
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8">
         <SigninForm />
         <p className="mt-8 text-muted-foreground">
@@ -24,7 +25,7 @@ export default function SigninPage() {
           .
         </p>
       </main>
-      <Footer />
+      <Footer tone={BRAND_DEFAULTS.ownerAppKeepsCurrentLook ? "prism" : "farm"} />
     </>
   );
 }

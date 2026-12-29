@@ -240,9 +240,64 @@ The Branding tab also made this harder to see: the preview always painted the dr
 
 Do not merge, push to `main`, or deploy without Ryan's yes.
 
+## 2026-12-29 — Feedback mascot (issue #10)
+
+Draft PR against `main` after PR #12 merged at `64c5409`. **Do not merge or deploy without Ryan's yes.**
+
+Farmers tap a farm-stand mascot in the owner app (`/manage`) to send an idea, a problem, or praise. Notes are stored in Honor Stand's own Postgres. No email, no third-party form, no analytics.
+
+- Spec: GitHub issue #10
+- Art: Brand's finished idle/happy WebP+PNG at 96 and 192 px, copied to `public/mascot/`. Preview, masters, 512 px files, and Blender source were not committed.
+- Display size: 68 px on phones, 72 px on desktop. Button tap target is the image size (at least 44 px). Accessible name: "Send feedback or request a feature".
+- Migration: `006_feedback_mascot`, after `main`'s `005_demo_stand_branding`. If another open PR also adds a migration, renumber this one.
+- This branch merged `origin/main` (no rebase, no force-push).
+
+### Built
+
+1. Additive `feedback` table, owner `POST /api/manage/feedback`, cleaning, honeypot, duplicate guard, rate limits.
+2. Mascot on every signed-in owner page via `OwnerShell`. Hidden on print, `/manage/signin`, `/start`, `/`, and buyer pages. Hide on this device; Settings can show it again.
+3. Admin key in `HONOR_STAND_ADMIN_KEY` (Ryan sets it). `/admin` and `/api/admin/*` return 404 when the key is missing or shorter than 32 characters. Review list, statuses, filters, notes, delete, CSV.
+4. `PRIVACY.md`, `/privacy`, footer and sheet links. Delete-stand copy says the stand name is removed from feedback.
+
+### Decisions
+
+- Owner-only in this build. Buyer mascot (`FEEDBACK_BUYER_MASCOT`) was left out.
+- Branding and theme files were not changed. Mascot and sheet styles live in `feedback-mascot.css` so they do not depend on `/manage` theme tokens.
+- Contact is stored only with consent. Deleting a stand keeps the note and clears stand id, name, and contact.
+- Admin sessions are a signed HttpOnly cookie, 12 hours, SameSite=Strict. Changing the env var signs old sessions out.
+
+### Ryan still does
+
+1. Review the draft PR. Do not merge, push to `main`, or deploy without his yes.
+2. Create a long random admin key himself, store it in his password manager, and set `HONOR_STAND_ADMIN_KEY` on Vercel. Never paste it into the repo, an issue, or chat.
+3. After deploy (with his yes): open `/admin/feedback`, sign in, send a test note from a test stand.
+
+## 2026-12-29 — Owner app farm-stand theme
+
+Draft PR against `main` after PR #12 merged at `64c5409`. **Do not merge or deploy without Ryan's yes.**
+
+Ryan decided the owner app (`/manage` and its sub-pages) should use the same warm farm-stand look as the buyer pages, instead of the Rutledge Prism chrome.
+
+### What changed
+
+- Flipped `ownerAppKeepsCurrentLook` to `false` in `src/lib/brand-defaults.ts`.
+- `/manage` uses a farm-stand theme through CSS variables on `.owner-farm`: Stand green header, cream page, warm cards, field-green buttons. Tokens remap `--primary`, `--background`, `--muted-foreground`, and the rest, so owner controls follow without one-off color overrides.
+- Owner chrome stays a fixed farm-stand default. If the farmer has saved branding, their main color is the accent stripe only. Buyer pages, receipts, and signs still use the farmer's full saved brand.
+- Unsaved buyer stands still keep the Prism look (`unsavedStandsKeepCurrentLook: true`). **Powered by Honor Stand** is unchanged.
+- Home, `/start`, and not-found keep the Prism public chrome.
+- No data or migration changes.
+- After PR #13 merged, this branch merged `origin/main` so the owner farm theme and the feedback mascot share `OwnerShell`.
+
+### Tests
+
+- Unit: owner default is farm-stand; unsaved owner accent is tomato; saved barn-red main color becomes the owner accent.
+- E2e: `/manage`, setup, branding, and payments use the farm theme; unsaved buyer pages still show `.band-dark`; saved barn red paints the owner accent stripe; existing WCAG AA contrast coverage includes the owner pages.
+
+Do not merge, push to `main`, or deploy without Ryan's yes.
+
 ## 2026-12-29 — Preorders and pickup holds
 
-Draft PR against latest `main` (`64c5409`, includes PR #12). **Do not merge or deploy without Ryan's yes.**
+Draft PR against latest `main` after PRs #13 and #14 merged (`35b8ae3`). **Do not merge or deploy without Ryan's yes.**
 
 Issue #8. Built behind flags, off by default. No billing or subscription code. No paid-tier price in UI copy.
 
@@ -261,7 +316,7 @@ update stands set preorders_enabled = true where slug = 'the-stand-slug' and is_
 
 ### What was built
 
-1. Migration `009_preorders`. Numbers `006`–`008` are left free for open draft PRs #13 (mascot, `006`), #15 (live today, `007`), and a spare. PR #14 has no migration.
+1. Migration `009_preorders`. `006_feedback_mascot` is already on `main`. `007` is left free for open draft PR #15 (live today). `008` is a spare.
 2. Owner Preorders tab: items (fixed or deposit), pickup windows, cancellation note, pickup list, scan or type a code, no-show, refund, CSV.
 3. Buyer `/s/<slug>/preorder` and private `/p/<token>` with pickup code and QR.
 4. Holds with row locks. Unpaid holds expire with Checkout (30 minutes) plus lazy cleanup.

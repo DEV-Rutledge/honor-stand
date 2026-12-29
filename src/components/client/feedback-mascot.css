@@ -1,0 +1,151 @@
+/* Self-contained farm-stand look so the mascot does not depend on /manage theme tokens. */
+.hs-mascot-btn {
+  position: fixed;
+  right: 16px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.hs-mascot-btn:focus-visible {
+  outline: 2px solid #23301f;
+  outline-offset: 2px;
+}
+.hs-mascot-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+.hs-mascot-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(35 48 31 / 40%);
+}
+.hs-mascot-sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: 90dvh;
+  overflow-y: auto;
+  border: 1px solid #8a5e36;
+  border-radius: 16px 16px 0 0;
+  background: #fffdf7;
+  color: #23301f;
+  padding: 16px;
+  box-shadow: 0 8px 24px rgb(35 48 31 / 18%);
+}
+.hs-mascot-sheet h2,
+.hs-mascot-sheet p,
+.hs-mascot-sheet legend,
+.hs-mascot-sheet label,
+.hs-mascot-sheet a,
+.hs-mascot-sheet button {
+  color: inherit;
+}
+.hs-mascot-muted {
+  color: #3d4a38;
+}
+.hs-mascot-field,
+.hs-mascot-sheet textarea,
+.hs-mascot-sheet input[type="text"],
+.hs-mascot-sheet input:not([type]) {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #8a5e36;
+  border-radius: 8px;
+  background: #fffdf7;
+  color: #23301f;
+  padding: 8px 12px;
+  font-size: 16px;
+}
+.hs-mascot-sheet textarea:focus-visible,
+.hs-mascot-sheet input:focus-visible,
+.hs-mascot-sheet button:focus-visible,
+.hs-mascot-sheet a:focus-visible {
+  outline: 2px solid #23301f;
+  outline-offset: 2px;
+}
+.hs-mascot-choice {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #8a5e36;
+  border-radius: 8px;
+  padding: 0 12px;
+  background: #f6f0e1;
+}
+.hs-mascot-send,
+.hs-mascot-done {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: #b23a2a;
+  color: #fffdf7;
+  padding: 0 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hs-mascot-send:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.hs-mascot-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.hs-mascot-close {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  font-size: 24px;
+  cursor: pointer;
+}
+.hs-mascot-error {
+  color: #8a1c14;
+  font-weight: 600;
+}
+@media (min-width: 768px) {
+  .hs-mascot-sheet {
+    right: 16px;
+    left: auto;
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    width: 24rem;
+    max-height: min(70dvh, calc(100dvh - 8rem));
+    border-radius: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-mascot-sheet {
+    transition: none;
+  }
+}
+@media print {
+  .hs-mascot-btn,
+  .hs-mascot-layer {
+    display: none;
+  }
+}
