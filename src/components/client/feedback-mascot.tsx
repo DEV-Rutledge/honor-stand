@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { EMPTY_DRAFT, type FeedbackDraft } from "./feedback-sheet";
 import { MASCOT_DISPLAY, MascotImage } from "./mascot-image";
+import { useMascotLife } from "./mascot-life";
 import { MASCOT_EVENT, MASCOT_HIDDEN_KEY } from "@/lib/feedback";
 import "./feedback-mascot.css";
 
@@ -47,6 +48,7 @@ export function FeedbackMascot() {
   const [open, setOpen] = useState(false);
   const [happy, setHappy] = useState(false);
   const [draft, setDraft] = useState<FeedbackDraft>(EMPTY_DRAFT);
+  const life = useMascotLife(buttonRef, desktop, open, !hidden);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -66,6 +68,9 @@ export function FeedbackMascot() {
   if (hidden) return null;
 
   const size = desktop ? MASCOT_DISPLAY.desktop : MASCOT_DISPLAY.phone;
+  const pose = open || happy ? "happy" : "idle";
+  const walking = !life.paused && life.beat === "walk";
+  const sitting = !life.paused && life.beat === "sit";
 
   return (
     <>
@@ -76,20 +81,22 @@ export function FeedbackMascot() {
         aria-haspopup="dialog"
         aria-expanded={open}
         data-testid="feedback-mascot"
+        data-motion={life.paused ? "paused" : life.beat}
         onClick={() => {
           setOpen(true);
           setHappy(true);
         }}
-        className="hs-mascot-btn"
+        className={`hs-mascot-btn${walking ? " is-walking" : ""}${sitting ? " is-sitting" : ""}`}
         style={{
           width: size,
           height: size,
           minWidth: 44,
           minHeight: 44,
-          bottom: "calc(16px + env(safe-area-inset-bottom))",
         }}
       >
-        <MascotImage pose={open || happy ? "happy" : "idle"} size={size} />
+        <span className="hs-mascot-figure">
+          <MascotImage pose={pose} size={size} />
+        </span>
       </button>
       {open && (
         <FeedbackSheet

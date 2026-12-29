@@ -374,3 +374,24 @@ update stands set preorders_enabled = true where slug = 'the-stand-slug' and is_
 2. Leave `PREORDERS_ENABLED` unset on Vercel until he wants the feature visible.
 3. After merge, add `charge.refunded` to the Connect webhook if preorders will be turned on.
 4. Unlock test stands himself. Do not set a price in the product.
+
+## 2026-12-29 — Mascot stays bottom-right, walks, and sits
+
+Draft PR against latest `main` after PR #16 merged at `a39cdb3`. **Do not merge or deploy without Ryan's yes.**
+
+Ryan's `/manage` screenshot at 1280 px showed the helper floating mid-right. He asked for it to stay on the bottom-right of the viewport and to walk a little and sit every so often.
+
+### What changed
+
+- The mascot button is `position: fixed` at the bottom-right, with `env(safe-area-inset-*)` offsets, so it stays visible while the owner page scrolls.
+- Brand's pack still has idle and happy frames only. Walk and sit are CSS transforms on those frames: a short left/right wander near the right corner (about 40 px on phones, 56 px on desktop), a flip to face travel, a waddle bob, and a squash settle on sit. Idle art is used while sitting.
+- Motion pauses while the feedback sheet is open or the tab is hidden. `prefers-reduced-motion` keeps him still in the corner.
+- If a sticky or fixed bar sits on the bottom edge, the mascot lifts above it. Owner pages already pad the footer so the helper does not cover the links. Changes stay in the mascot component and CSS so they do not collide with the farm-stand owner theme, the live stand page, or preorders.
+- Tap target stays at least 44 px (68 px phone, 72 px desktop) and remains clickable mid-walk. **Hide this button** is unchanged.
+
+### Tests
+
+- Unit: wander clamp, facing, beat timing, sticky-bar lift.
+- E2e: bottom-right placement at 390 and 1280, stays put after scroll, reduced-motion stillness, click while walking, existing hide/restore path.
+
+Do not merge, push to `main`, or deploy without Ryan's yes.
