@@ -239,3 +239,25 @@ The Branding tab also made this harder to see: the preview always painted the dr
 - E2e: saved branding appears on `/s/[slug]` and the printed sign; last demo item sits fully above the pay bar at 390px and 1280px.
 
 Do not merge, push to `main`, or deploy without Ryan's yes.
+
+## 2026-12-29 — Owner app farm-stand theme
+
+Draft PR against `main` after PR #12 merged at `64c5409`. **Do not merge or deploy without Ryan's yes.**
+
+Ryan decided the owner app (`/manage` and its sub-pages) should use the same warm farm-stand look as the buyer pages, instead of the Rutledge Prism chrome.
+
+### What changed
+
+- Flipped `ownerAppKeepsCurrentLook` to `false` in `src/lib/brand-defaults.ts`.
+- `/manage` uses a farm-stand theme through CSS variables on `.owner-farm`: Stand green header, cream page, warm cards, field-green buttons. Tokens remap `--primary`, `--background`, `--muted-foreground`, and the rest, so owner controls follow without one-off color overrides.
+- Owner chrome stays a fixed farm-stand default. If the farmer has saved branding, their main color is the accent stripe only. Buyer pages, receipts, and signs still use the farmer's full saved brand.
+- Unsaved buyer stands still keep the Prism look (`unsavedStandsKeepCurrentLook: true`). **Powered by Honor Stand** is unchanged.
+- Home, `/start`, and not-found keep the Prism public chrome.
+- No data or migration changes.
+
+### Tests
+
+- Unit: owner default is farm-stand; unsaved owner accent is tomato; saved barn-red main color becomes the owner accent.
+- E2e: `/manage`, setup, branding, and payments use the farm theme; unsaved buyer pages still show `.band-dark`; saved barn red paints the owner accent stripe; existing WCAG AA contrast coverage includes the owner pages.
+
+Do not merge, push to `main`, or deploy without Ryan's yes.

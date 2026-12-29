@@ -8,6 +8,7 @@ import {
   contrastNotes,
   EMPTY_BRANDING,
   headerReadable,
+  ownerAccentColor,
   parseBranding,
   pickText,
   resolveBrand,
@@ -18,10 +19,27 @@ import { createStand, saveBranding, standBySlug } from "@/services/stands";
 import { freshDb } from "./db";
 
 describe("brand defaults", () => {
-  it("keeps the unconfirmed defaults in one config spot", () => {
-    expect(BRAND_DEFAULTS.ownerAppKeepsCurrentLook).toBe(true);
+  it("keeps the branding defaults in one config spot", () => {
+    expect(BRAND_DEFAULTS.ownerAppKeepsCurrentLook).toBe(false);
     expect(BRAND_DEFAULTS.poweredByAlwaysShows).toBe(true);
     expect(BRAND_DEFAULTS.unsavedStandsKeepCurrentLook).toBe(true);
+  });
+});
+
+describe("owner app farm-stand accent", () => {
+  it("uses tomato until the farmer saves branding", () => {
+    expect(ownerAccentColor(EMPTY_BRANDING, defaultSign("Sunny Acres"), false)).toBe(FARM.tomato);
+  });
+
+  it("uses the farmer's saved main color as the owner accent", () => {
+    const branding = parseBranding({
+      preset: "barn-red",
+      primary: "#7a1f1f",
+      accent: FARM.butter,
+      surface: FARM.cream,
+      saved: true,
+    });
+    expect(ownerAccentColor(branding, defaultSign("Sunny Acres"), false)).toBe("#7a1f1f");
   });
 });
 

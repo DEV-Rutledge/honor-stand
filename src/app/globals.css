@@ -110,3 +110,52 @@
   height: 4px;
   background: var(--brand-accent, #b23a2a);
 }
+
+/* Owner app farm-stand theme. Remaps the shared tokens so chrome, buttons, and cards follow. */
+.owner-farm {
+  --background: #f6f0e1;
+  --foreground: #23301f;
+  --card: #fffdf8;
+  --card-foreground: #23301f;
+  --popover: #fffdf8;
+  --popover-foreground: #23301f;
+  --primary: #2f5d3a;
+  --primary-foreground: #ffffff;
+  --secondary: #f3d98b;
+  --secondary-foreground: #23301f;
+  --muted: #ebe3d0;
+  --muted-foreground: #3d4a38;
+  --accent: #f3d98b;
+  --accent-foreground: #23301f;
+  --destructive: #b3261e;
+  --border: color-mix(in srgb, #684828 28%, transparent);
+  --input: color-mix(in srgb, #684828 32%, transparent);
+  --ring: #2f5d3a;
+  --owner-header: #2f5d3a;
+  --owner-header-fg: #f6f0e1;
+  --owner-footer: #234a2c;
+  --owner-footer-fg: #f6f0e1;
+  --owner-footer-link: #f3d98b;
+  --owner-accent: #b23a2a;
+  background: var(--background);
+  color: var(--foreground);
+}
+.owner-header {
+  background: var(--owner-header);
+  color: var(--owner-header-fg);
+}
+.owner-header a,
+.owner-header .text-muted-foreground {
+  color: var(--owner-header-fg);
+}
+.owner-stripe {
+  height: 4px;
+  background: var(--owner-accent);
+}
+.owner-footer {
+  background: var(--owner-footer);
+  color: var(--owner-footer-fg);
+}
+.owner-footer a {
+  color: var(--owner-footer-link);
+}
