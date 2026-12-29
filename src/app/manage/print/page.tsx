@@ -5,6 +5,7 @@ import { LabelDesigner } from "@/components/client/label-designer";
 import { SignDesigner } from "@/components/client/sign-designer";
 import { getDb } from "@/db";
 import { resolveBrand } from "@/lib/branding";
+import { preordersOwnerTabVisible } from "@/lib/preorder-flag";
 import { requestOrigin, requireStand } from "@/lib/server";
 import { listProducts } from "@/services/products";
 
@@ -51,7 +52,12 @@ export default async function PrintPage({ searchParams }: PageProps<"/manage/pri
   );
 
   return (
-    <OwnerShell standName={stand.name} slug={stand.slug} active="/manage/print">
+    <OwnerShell
+      standName={stand.name}
+      slug={stand.slug}
+      active="/manage/print"
+      showPreorders={preordersOwnerTabVisible()}
+    >
       <div className="mb-4 flex flex-wrap gap-2 print:hidden">
         {tabLink("labels", "Product labels")}
         {tabLink("sign", "Stand sign")}

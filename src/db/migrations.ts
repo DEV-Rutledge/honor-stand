@@ -229,4 +229,127 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
       alter table product_photos enable row level security;
     `,
   },
+  {
+    // 008 is a spare. Main's migrations stay numbered as they landed.
+    name: "009_preorders",
+    sql: `
+      alter table stands add column preorders_enabled boolean not null default false;
+      alter table stands add column preorder_cancel_note text not null default '';
+      alter table stands add column next_preorder_no integer not null default 1;
+
+      create table preorder_items (
+        id uuid primary key,
+        stand_id uuid not null references stands(id) on delete cascade,
+        product_id uuid,
+        name text not null,
+        note text not null default '',
+        category text not null default 'other'
+          check (category in ('produce','eggs','baked','meat','poultry','dairy','other')),
+        price_type text not null check (price_type in ('fixed','deposit')),
+        price_cents integer not null check (price_cents >= 0),
+        final_price_cents integer,
+        price_per_lb_cents integer,
+        qty_offered integer not null check (qty_offered >= 0),
+        per_order_limit integer not null default 10,
+        cutoff_at timestamptz,
+        compliance_ack_at timestamptz,
+        compliance_ack_version text,
+        open boolean not null default true,
+        created_at timestamptz not null default now()
+      );
+      create index preorder_items_stand on preorder_items (stand_id, created_at);
+
+      create table pickup_windows (
+        id uuid primary key,
+        stand_id uuid not null references stands(id) on delete cascade,
+        starts_at timestamptz not null,
+        ends_at timestamptz not null,
+        place text not null default 'At the stand',
+        capacity integer not null check (capacity >= 0),
+        cancelled_at timestamptz,
+        created_at timestamptz not null default now()
+      );
+      create index pickup_windows_stand on pickup_windows (stand_id, starts_at);
+
+      create table preorder_item_windows (
+        stand_id uuid not null references stands(id) on delete cascade,
+        item_id uuid not null references preorder_items(id) on delete cascade,
+        window_id uuid not null references pickup_windows(id) on delete cascade,
+        primary key (item_id, window_id)
+      );
+
+      create table preorder_orders (
+        id uuid primary key,
+        stand_id uuid not null references stands(id) on delete cascade,
+        number integer not null,
+        token text not null unique,
+        pickup_code text not null,
+        window_id uuid not null references pickup_windows(id),
+        buyer_name text not null,
+        buyer_email text,
+        buyer_phone text,
+        buyer_note text not null default '',
+        status text not null check (status in
+          ('held','reserved','picked_up','no_show','cancelled','expired','refunded','paid_after_release')),
+        due_now_cents integer not null,
+        paid_cents integer not null default 0,
+        deposit boolean not null default false,
+        final_weight_lb numeric(7,1),
+        final_price_cents integer,
+        balance_cents integer,
+        balance_status text not null default 'not_due'
+          check (balance_status in ('not_due','due','paid_card','paid_other','waived')),
+        source text not null default 'buyer' check (source in ('buyer','farmer')),
+        confirmed_by text check (confirmed_by in ('stripe','owner')),
+        hold_expires_at timestamptz,
+        cancel_requested_at timestamptz,
+        cancel_reason text,
+        cancel_declined_at timestamptz,
+        cancel_decline_note text,
+        picked_up_at timestamptz,
+        stock_returned boolean not null default false,
+        created_at timestamptz not null default now(),
+        unique (stand_id, number),
+        unique (stand_id, pickup_code)
+      );
+      create index preorder_orders_stand_created on preorder_orders (stand_id, created_at);
+      create index preorder_orders_window on preorder_orders (window_id, status);
+
+      create table preorder_order_lines (
+        id uuid primary key,
+        stand_id uuid not null references stands(id) on delete cascade,
+        order_id uuid not null references preorder_orders(id) on delete cascade,
+        item_id uuid not null references preorder_items(id),
+        name text not null,
+        qty integer not null check (qty between 1 and 100),
+        unit_cents integer not null
+      );
+      create index preorder_order_lines_order on preorder_order_lines (order_id);
+
+      create table preorder_checkouts (
+        id uuid primary key,
+        stand_id uuid not null references stands(id) on delete cascade,
+        order_id uuid not null references preorder_orders(id) on delete cascade,
+        account_id text not null,
+        session_id text not null unique,
+        payment_intent_id text,
+        payment_kind text not null check (payment_kind in ('full','deposit','balance')),
+        amount_cents integer not null,
+        status text not null check (status in
+          ('created','paid','expired','amount_mismatch','paid_after_release','refunded')),
+        refunded_cents integer not null default 0,
+        created_at timestamptz not null default now(),
+        paid_at timestamptz
+      );
+      create index preorder_checkouts_order on preorder_checkouts (order_id, created_at);
+      create index preorder_checkouts_intent on preorder_checkouts (payment_intent_id);
+
+      alter table preorder_items enable row level security;
+      alter table pickup_windows enable row level security;
+      alter table preorder_item_windows enable row level security;
+      alter table preorder_orders enable row level security;
+      alter table preorder_order_lines enable row level security;
+      alter table preorder_checkouts enable row level security;
+    `,
+  },
 ];

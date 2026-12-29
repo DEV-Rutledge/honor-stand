@@ -1,5 +1,11 @@
 import type { Db } from "@/db";
 import { confirmPaidSession, markCheckoutExpired } from "./checkout";
+import {
+  applyPreorderRefund,
+  confirmPreorderSession,
+  markPreorderCheckoutExpired,
+  preorderCheckoutBySession,
+} from "./preorder-checkout";
 import { applyAccountUpdated, markDeauthorized } from "./stand-stripe";
 import type { StripeEventLike } from "@/lib/stripe";
 
@@ -9,6 +15,7 @@ const HANDLED = new Set([
   "checkout.session.expired",
   "account.updated",
   "account.application.deauthorized",
+  "charge.refunded",
 ]);
 
 function sessionFields(obj: Record<string, unknown>) {
@@ -45,7 +52,25 @@ export async function handleStripeEvent(db: Db, event: StripeEventLike): Promise
     return;
   }
   if (event.type === "checkout.session.expired") {
-    if (typeof obj.id === "string") await markCheckoutExpired(db, obj.id, event.account);
+    if (typeof obj.id === "string") {
+      const preorder = await markPreorderCheckoutExpired(db, obj.id, event.account);
+      if (!preorder) await markCheckoutExpired(db, obj.id, event.account);
+    }
+    return;
+  }
+  if (event.type === "charge.refunded") {
+    const pi = obj.payment_intent;
+    const refunded = typeof obj.amount_refunded === "number" ? obj.amount_refunded : 0;
+    await applyPreorderRefund(
+      db,
+      typeof pi === "string" ? pi : null,
+      refunded,
+      event.account,
+    );
+    return;
+  }
+  if (typeof obj.id === "string" && (await preorderCheckoutBySession(db, obj.id))) {
+    await confirmPreorderSession(db, sessionFields(obj), event.account);
     return;
   }
   await confirmPaidSession(db, sessionFields(obj), event.account);

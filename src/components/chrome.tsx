@@ -91,17 +91,24 @@ const TABS = [
   { href: "/manage/settings", label: "Settings" },
 ] as const;
 
+const PREORDER_TAB = { href: "/manage/preorders", label: "Preorders" } as const;
+
 export function OwnerShell({
   standName,
   slug,
   active,
+  showPreorders = false,
   children,
 }: {
   standName: string;
   slug: string;
-  active: (typeof TABS)[number]["href"] | "/manage/setup";
+  active: (typeof TABS)[number]["href"] | "/manage/setup" | "/manage/preorders";
+  showPreorders?: boolean;
   children: React.ReactNode;
 }) {
+  const tabs = showPreorders
+    ? [TABS[0], TABS[1], TABS[2], PREORDER_TAB, TABS[3], TABS[4], TABS[5]]
+    : [...TABS];
   return (
     <>
       <header className="print:hidden">
@@ -144,12 +151,12 @@ export function OwnerShell({
         )}
         <nav aria-label="Manage" className="border-b bg-card">
           <ul className="mx-auto flex max-w-3xl overflow-x-auto">
-            {TABS.map((t) => (
-              <li key={t.href} className="min-w-0 flex-1">
+            {tabs.map((t) => (
+              <li key={t.href} className="shrink-0">
                 <Link
                   href={t.href}
                   aria-current={active === t.href ? "page" : undefined}
-                  className={`flex min-h-11 items-center justify-center px-2 text-sm font-medium whitespace-nowrap ${
+                  className={`flex min-h-11 items-center justify-center px-3 text-sm font-medium whitespace-nowrap ${
                     active === t.href
                       ? "border-b-2 border-primary text-primary"
                       : "text-muted-foreground"

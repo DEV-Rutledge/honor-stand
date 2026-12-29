@@ -107,6 +107,9 @@ function fakeStripe(): StripePort & {
       const s = sessions.get(sessionId);
       if (s) s.status = "expired";
     },
+    async createRefund() {
+      return { id: "re_test" };
+    },
     constructEvent() {
       throw new Error("use constructWebhookEvent");
     },

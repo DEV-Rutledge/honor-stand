@@ -173,6 +173,7 @@ function wrapStripePort(port: StripePort): StripePort {
     createCheckoutSession: wrap(port.createCheckoutSession.bind(port)),
     retrieveCheckoutSession: wrap(port.retrieveCheckoutSession.bind(port)),
     expireCheckoutSession: wrap(port.expireCheckoutSession.bind(port)),
+    createRefund: wrap(port.createRefund.bind(port)),
     constructEvent: port.constructEvent.bind(port),
   };
 }
@@ -187,9 +188,9 @@ export type CheckoutLine = { name: string; unitCents: number; qty: number };
 
 export type CheckoutSessionInput = {
   accountId: string;
-  invoiceId: string;
+  invoiceId?: string;
   standId: string;
-  invoiceNumber: number;
+  invoiceNumber?: number;
   lines: CheckoutLine[];
   successUrl: string;
   cancelUrl: string;
@@ -197,6 +198,10 @@ export type CheckoutSessionInput = {
   customerId?: string;
   saveCard: boolean;
   idempotencyKey: string;
+  kind?: "invoice" | "preorder";
+  preorderOrderId?: string;
+  paymentKind?: "full" | "deposit" | "balance";
+  customerEmail?: string;
 };
 
 export type CheckoutSessionView = {
@@ -230,6 +235,12 @@ export interface StripePort {
   createCheckoutSession(input: CheckoutSessionInput): Promise<CheckoutSessionView>;
   retrieveCheckoutSession(accountId: string, sessionId: string): Promise<CheckoutSessionView>;
   expireCheckoutSession(accountId: string, sessionId: string): Promise<void>;
+  createRefund(
+    accountId: string,
+    paymentIntentId: string,
+    amountCents: number,
+    idempotencyKey: string,
+  ): Promise<{ id: string }>;
   constructEvent(rawBody: string, signature: string, secret: string): StripeEventLike;
 }
 
@@ -308,6 +319,19 @@ function realPort(): StripePort {
       return { id: c.id };
     },
     async createCheckoutSession(input) {
+      const preorder = input.kind === "preorder";
+      const metadata: Record<string, string> = preorder
+        ? {
+            kind: "preorder",
+            stand_id: input.standId,
+            preorder_order_id: input.preorderOrderId ?? "",
+            payment_kind: input.paymentKind ?? "full",
+          }
+        : {
+            stand_id: input.standId,
+            invoice_id: input.invoiceId ?? "",
+            invoice_number: String(input.invoiceNumber ?? ""),
+          };
       const params: Stripe.Checkout.SessionCreateParams = {
         mode: "payment",
         line_items: input.lines.map((l) => ({
@@ -321,25 +345,18 @@ function realPort(): StripePort {
         success_url: input.successUrl,
         cancel_url: input.cancelUrl,
         expires_at: input.expiresAt,
-        client_reference_id: input.invoiceId,
-        metadata: {
-          stand_id: input.standId,
-          invoice_id: input.invoiceId,
-          invoice_number: String(input.invoiceNumber),
-        },
-        payment_intent_data: {
-          metadata: {
-            stand_id: input.standId,
-            invoice_id: input.invoiceId,
-            invoice_number: String(input.invoiceNumber),
-          },
-        },
+        client_reference_id: preorder ? input.preorderOrderId : input.invoiceId,
+        metadata,
+        payment_intent_data: { metadata },
         // Filter dynamic methods to card (wallets ride on card) and Link.
         // stripe 23.4.0 / API 2026-12-16.endive accepts this; payment_method_types is gone.
         allowed_payment_method_types: ["card", "link"],
       };
       if (input.customerId) params.customer = input.customerId;
-      else if (input.saveCard) params.customer_creation = "always";
+      else {
+        if (input.customerEmail) params.customer_email = input.customerEmail;
+        if (input.saveCard) params.customer_creation = "always";
+      }
       if (input.saveCard) {
         params.saved_payment_method_options = { payment_method_save: "enabled" };
       }
@@ -360,6 +377,13 @@ function realPort(): StripePort {
       } catch {
         // Already expired or completed: nothing left to close.
       }
+    },
+    async createRefund(accountId, paymentIntentId, amountCents, idempotencyKey) {
+      const refund = await stripe.refunds.create(
+        { payment_intent: paymentIntentId, amount: amountCents },
+        { stripeAccount: accountId, idempotencyKey },
+      );
+      return { id: refund.id };
     },
     constructEvent(rawBody, signature, secret) {
       const event = stripe.webhooks.constructEvent(rawBody, signature, secret);

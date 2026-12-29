@@ -85,6 +85,9 @@ function fakeStripe(fail?: () => never): StripePort {
       throw new Error("missing session");
     },
     async expireCheckoutSession() {},
+    async createRefund() {
+      return { id: "re_test" };
+    },
     constructEvent() {
       throw new Error("unused");
     },

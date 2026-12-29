@@ -27,6 +27,8 @@ export interface Stand {
   setup: SetupRecord;
   hasSignPhoto: boolean;
   signPhotoUpdatedAt: string | null;
+  preordersEnabled: boolean;
+  preorderCancelNote: string;
   liveVersion: number;
   liveChangedAt: string;
   live: LiveSettings;
@@ -45,13 +47,15 @@ type Row = {
   setup: unknown;
   has_sign_photo: boolean;
   sign_photo_updated_at: Date | string | null;
+  preorders_enabled: boolean;
+  preorder_cancel_note: string;
   live_version: number;
   live_changed_at: Date | string;
   live: unknown;
 };
 
 const COLS =
-  "id, slug, name, time_zone, payments, sign, branding, logo is not null as has_logo, is_demo, setup, sign_photo is not null as has_sign_photo, sign_photo_updated_at, live_version, live_changed_at, live";
+  "id, slug, name, time_zone, payments, sign, branding, logo is not null as has_logo, is_demo, setup, sign_photo is not null as has_sign_photo, sign_photo_updated_at, preorders_enabled, preorder_cancel_note, live_version, live_changed_at, live";
 
 function toStand(r: Row): Stand {
   const p = paymentsSchema.safeParse(asJsonObject(r.payments));
@@ -70,6 +74,8 @@ function toStand(r: Row): Stand {
     setup: parseSetup(r.setup),
     hasSignPhoto: r.has_sign_photo,
     signPhotoUpdatedAt: photoAt ? new Date(photoAt).toISOString() : null,
+    preordersEnabled: !!r.preorders_enabled,
+    preorderCancelNote: r.preorder_cancel_note ?? "",
     liveVersion: r.live_version ?? 0,
     liveChangedAt: new Date(r.live_changed_at ?? Date.now()).toISOString(),
     live: parseLiveSettings(r.live),
@@ -287,4 +293,19 @@ export async function deleteStand(db: Db, standId: string) {
   const { anonymizeStandFeedback } = await import("./feedback");
   await anonymizeStandFeedback(db, standId);
   await db.query("delete from stands where id = $1", [standId]);
+}
+
+/** Hand unlock until billing exists. Demo stands stay off. */
+export async function setPreordersEnabled(db: Db, standId: string, enabled: boolean) {
+  await db.query(
+    "update stands set preorders_enabled = $2 where id = $1 and is_demo = false",
+    [standId, enabled],
+  );
+}
+
+export async function setPreorderCancelNote(db: Db, standId: string, note: string) {
+  await db.query("update stands set preorder_cancel_note = $2 where id = $1", [
+    standId,
+    note.trim().slice(0, 280),
+  ]);
 }
