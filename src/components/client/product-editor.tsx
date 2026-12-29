@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { call } from "./api";
 import { card, input, label, smallInput } from "@/components/chrome";
 import { Button } from "@/components/ui/button";
+import { prepareItemPhoto } from "@/lib/photo-client";
 
 export type ProductView = {
   id: string;
@@ -14,6 +15,7 @@ export type ProductView = {
   stock: number | null;
   soldOut: boolean;
   active: boolean;
+  photoVersion?: string | null;
 };
 
 const toPriceText = (c: number) => (c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2));
@@ -196,9 +198,7 @@ export function ProductList({
   return (
     <div className="flex flex-col gap-4">
       {active.length === 0 && (
-        <p className="text-muted-foreground">
-          Nothing listed yet. Add the first thing you sell.
-        </p>
+        <p className="text-muted-foreground">Nothing listed yet. Add the first thing you sell.</p>
       )}
       <ul className="flex flex-col gap-3" aria-label="Products">
         {active.map((p, i) => (
@@ -207,6 +207,21 @@ export function ProductList({
               <ProductForm product={p} onDone={() => setEditing(null)} />
             ) : (
               <div className="flex flex-wrap items-center gap-3">
+                {p.photoVersion ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- item photo served from this site
+                  <img
+                    src={`/api/item-photo/${p.id}?v=${encodeURIComponent(p.photoVersion)}`}
+                    alt=""
+                    className="size-14 rounded-md object-cover"
+                  />
+                ) : (
+                  <span
+                    className="flex size-14 items-center justify-center rounded-md bg-muted text-lg font-semibold"
+                    aria-hidden
+                  >
+                    {p.name.trim().charAt(0).toUpperCase() || "?"}
+                  </span>
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{p.name}</p>
                   <p className="text-sm text-muted-foreground">
@@ -214,6 +229,7 @@ export function ProductList({
                     {p.stock !== null && ` · ${p.stock} in stock`}
                     {(p.soldOut || (p.stock !== null && p.stock <= 0)) && " · Sold out"}
                   </p>
+                  <ItemPhotoControls product={p} />
                 </div>
                 <div className="flex items-center gap-1">
                   <Button
@@ -283,6 +299,65 @@ export function ProductList({
             </ul>
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+function ItemPhotoControls({ product }: { product: ProductView }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const blob = await prepareItemPhoto(file);
+      const r = await call(`/api/manage/products/${product.id}/photo`, "PUT", blob);
+      if (!r.ok) setError(r.error);
+      else router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not read that photo");
+    }
+    setBusy(false);
+  }
+
+  async function remove() {
+    setBusy(true);
+    const r = await call(`/api/manage/products/${product.id}/photo`, "DELETE");
+    setBusy(false);
+    if (!r.ok) setError(r.error);
+    else router.refresh();
+  }
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <label className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary underline underline-offset-4">
+        {product.photoVersion ? "Replace photo" : "Add photo"}
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="sr-only"
+          disabled={busy}
+          aria-label={
+            product.photoVersion
+              ? `Replace photo of ${product.name}`
+              : `Add photo of ${product.name}`
+          }
+          onChange={(e) => void upload(e.target.files?.[0])}
+        />
+      </label>
+      {product.photoVersion && (
+        <Button type="button" variant="ghost" disabled={busy} onClick={() => void remove()}>
+          Remove photo
+        </Button>
+      )}
+      {error && (
+        <p role="alert" className="w-full text-sm font-medium text-[#8a1c14]">
+          {error}
+        </p>
       )}
     </div>
   );

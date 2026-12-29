@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { card, OwnerShell } from "@/components/chrome";
 import { SetupChecklist } from "@/components/client/setup-checklist";
+import { ShareTodayCard } from "@/components/client/share-today-card";
 import { StockCountForm } from "@/components/client/stock-count-form";
 import { InvoiceCard } from "@/components/invoice-card";
 import { getDb } from "@/db";
 import { formatCents } from "@/lib/money";
 import { METHOD_LABEL, METHODS } from "@/lib/payments";
 import { resolveBrand } from "@/lib/branding";
-import { requireStand, todayIn } from "@/lib/server";
+import { requestOrigin, requireStand, todayIn } from "@/lib/server";
 import { checkoutsForStandDay } from "@/services/checkout";
 import { invoicesForDay, needsChecking } from "@/services/invoices";
+import { livePublicForStand, publicLiveJson } from "@/services/live";
 import { listProducts } from "@/services/products";
 import { summarize } from "@/services/sales";
 import { setupProgress } from "@/services/setup";
@@ -45,6 +47,8 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
   const s = summarize(invoices);
   const tracked = products.filter((p) => p.stock !== null);
   const progress = await setupProgress(db, stand);
+  const live = publicLiveJson(await livePublicForStand(db, stand));
+  const origin = await requestOrigin();
   const tally = dailyTally(invoices, {
     endOfDay: day < today,
     checkouts,
@@ -86,6 +90,7 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
     <OwnerShell standName={stand.name} slug={stand.slug} active="/manage">
       <div className="flex flex-col gap-6">
         <SetupChecklist progress={progress} />
+        <ShareTodayCard slug={stand.slug} standName={stand.name} origin={origin} live={live} />
         <div className="flex items-center gap-3" data-testid="tally-brand">
           {stand.hasLogo && (
             // eslint-disable-next-line @next/next/no-img-element -- owner logo served from this site

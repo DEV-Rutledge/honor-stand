@@ -90,6 +90,10 @@ test("branded buyer, receipt and tally pages meet WCAG AA contrast", async ({
   await buyer.goto(`/s/${slug}`);
   const standFails = (await measure(buyer)).filter((r) => r.ratio < r.need);
   expect(standFails, JSON.stringify(standFails, null, 2)).toEqual([]);
+  await buyer.goto(`/s/${slug}/today`);
+  const liveFails = (await measure(buyer)).filter((r) => r.ratio < r.need);
+  expect(liveFails, JSON.stringify(liveFails, null, 2)).toEqual([]);
+  await buyer.goto(`/s/${slug}`);
   await buyer.getByRole("button", { name: "Add Honey" }).click();
   await buyer.getByRole("button", { name: "Pay $12.00" }).click();
   await buyer.getByRole("button", { name: /with Cash/ }).click();
@@ -125,8 +129,12 @@ test("all text meets WCAG AA contrast (criterion 12)", async ({ page, browser, b
   await add("receipt", buyer);
   await buyer.goto(`/s/${slug}`);
   await add("stand page", buyer);
+  await buyer.goto(`/s/${slug}/today`);
+  await add("live page", buyer);
   await buyer.goto("/s/sunny-acres");
   await add("demo stand", buyer);
+  await buyer.goto("/s/sunny-acres/today");
+  await add("demo live page", buyer);
   await page.goto("/manage/setup");
   await add("setup", page);
   for (const [name, url] of [

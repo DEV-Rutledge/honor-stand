@@ -213,3 +213,36 @@ PR: https://github.com/DEV-Rutledge/honor-stand/pull/11 (draft, against `main`).
 
 1. Ryan reviews the draft PR. Do not merge, push to `main`, or deploy without his yes.
 2. After deploy, run one Stripe test-mode checkout and screenshot `/s/sunny-acres`.
+
+## 2026-12-29 — Live "at the stand today" link
+
+PR: draft against `main` for GitHub issue #9. **Do not merge or deploy without Ryan's yes.**
+
+Farmers can share `/s/<slug>/today`, a read-only page that lists current items, prices, optional photos, and availability. The page polls `GET /api/s/<slug>/today` every 20 seconds while the tab is visible, with CDN cache headers so many viewers share one database read. No paid realtime service, cron, or new environment variable.
+
+- Spec: GitHub issue #9
+- Built from latest `main` after branding (#6) and the UX pass (#11)
+- Migration: `005_live_today` (next free number after `004_ux_pass`). Another open PR may add a migration too; rebase and renumber if that lands first.
+- Branding/theme files were left alone. The live page and share card consume existing `resolveBrand` / `BrandSurface` / stand brand fields.
+
+### Built
+
+1. Additive columns `stands.live_version`, `live_changed_at`, `live` JSON (`showCounts`, `closed`) and table `product_photos`.
+2. `bumpLiveVersion` on invoice create/cancel, product add/edit/hide/show/reorder, item photo add/remove, and live settings.
+3. Public page, JSON endpoint, sold-out ordering, empty/closed/all-sold-out copy, demo banner on `/s/sunny-acres/today`.
+4. Optional item photos: browser resize to 800 px / 150 KB, owner upload, public serve with nosniff.
+5. Open Graph / Twitter tags, 1200×630 share card, versioned share URLs, SMS text.
+6. Sales **Share today's stand** card with Share, Copy link, Copy text, counts toggle and closed toggle. Checkout keeps a small **Share what's here today** link. Sign and label QRs still open `/s/<slug>`.
+
+### Decisions
+
+- Separate live page, not a mode of checkout.
+- Counts on by default; "Low" at 3 or fewer.
+- Closed is a manual switch. Checkout is unchanged when closed.
+- Demo stand is readable and still refuses card checkout. Demo owner APIs stay locked.
+- Polling, not SSE. Idle tabs pause after 15 minutes.
+
+### Next steps
+
+1. Ryan reviews the draft PR. Do not merge, push to `main`, or deploy without his yes.
+2. After deploy, paste a sample stand live link into a text message and Facebook's Sharing Debugger.

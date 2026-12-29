@@ -122,7 +122,7 @@ test("sign in on another device with the owner card", async ({ page, browser, ba
   const { credential } = await startStand(page, "Two Phones");
   const other = await buyerPage(browser, baseURL);
   await other.goto(`/manage/signin#k=${encodeURIComponent(credential)}`);
-  await expect(other.getByRole("heading", { name: "Today" })).toBeVisible();
+  await expect(other.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   const third = await buyerPage(browser, baseURL);
   await third.goto("/manage/signin");
   await third.getByLabel("Owner key").fill(credential + "x");

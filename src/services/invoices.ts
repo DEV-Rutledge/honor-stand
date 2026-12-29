@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Db } from "@/db";
 import { newId, newInvoiceToken } from "@/lib/keys";
 import { enabledMethods, METHODS, type Method, type Payments } from "@/lib/payments";
+import { bumpLiveVersion } from "./live-version";
 import { NotFound } from "./products";
 import { allow } from "./rate-limit";
 import { RateLimited, type Stand } from "./stands";
@@ -153,6 +154,7 @@ export async function createInvoice(db: Db, stand: Stand, input: unknown): Promi
         [l.productId, stand.id, l.qty],
       );
     }
+    await bumpLiveVersion(tx, stand.id);
     return (await withLines(tx, stand.id, rows))[0]!;
   });
 }
@@ -201,6 +203,7 @@ export async function buyerCancel(db: Db, token: string): Promise<void> {
     const inv = rows[0];
     if (!inv) throw new NotFound("Only an unpaid invoice can be cancelled");
     await restoreStock(tx, inv.stand_id, inv.id);
+    await bumpLiveVersion(tx, inv.stand_id);
   });
 }
 

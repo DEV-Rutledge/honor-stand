@@ -165,4 +165,23 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
       alter table stands add column setup jsonb not null default '{}'::jsonb;
     `,
   },
+  {
+    name: "005_live_today",
+    sql: `
+      alter table stands add column live_version integer not null default 0;
+      alter table stands add column live_changed_at timestamptz not null default now();
+      alter table stands add column live jsonb not null default '{}'::jsonb;
+
+      create table product_photos (
+        product_id uuid primary key references products(id) on delete cascade,
+        stand_id uuid not null references stands(id) on delete cascade,
+        bytes bytea not null,
+        type text not null,
+        updated_at timestamptz not null default now()
+      );
+      create index product_photos_stand on product_photos (stand_id);
+
+      alter table product_photos enable row level security;
+    `,
+  },
 ];
