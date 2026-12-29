@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { BrandSurface, BuyerHeader, PaymentTrust, PoweredBy } from "@/components/brand-frame";
 import { Shop } from "@/components/client/shop";
 import { getDb } from "@/db";
+import { resolveBrand } from "@/lib/branding";
 import { DEMO_ALIAS_SLUG, DEMO_BANNER, DEMO_SLUG } from "@/lib/demo";
 import { PAY_DEFAULTS } from "@/lib/pay-defaults";
-import {
-  enabledMethods,
-  METHOD_LABEL,
-  NEEDS_MANUAL_NOTE,
-} from "@/lib/payments";
+import { enabledMethods, METHOD_LABEL, NEEDS_MANUAL_NOTE } from "@/lib/payments";
 import { cleanupDemoInvoices } from "@/services/demo";
 import { isSoldOut, listProducts } from "@/services/products";
 import { cardReady, getStandStripe } from "@/services/stand-stripe";
@@ -49,35 +47,34 @@ export default async function StandPage({ params }: PageProps<"/s/[slug]">) {
     label: METHOD_LABEL[m],
     manualNote: NEEDS_MANUAL_NOTE[m],
   }));
+  const brand = resolveBrand({
+    branding: stand.branding,
+    sign: stand.sign,
+    hasPhoto: stand.hasSignPhoto,
+  });
+  const logoSrc = stand.hasLogo ? `/api/logo/${stand.slug}` : null;
 
   return (
-    <>
-      <header className="band-dark px-5 py-5">
-        <div className="mx-auto flex max-w-3xl items-center gap-3">
-          {stand.hasLogo && (
-            // eslint-disable-next-line @next/next/no-img-element -- owner logo served from this site
-            <img
-              src={`/api/logo/${stand.slug}`}
-              alt=""
-              className="size-12 rounded-md bg-white object-contain"
-            />
-          )}
-          <div>
-            <h1 className="text-2xl font-semibold">{stand.name}</h1>
-            <p className="text-base text-muted-foreground">Add what you took, then check out.</p>
-          </div>
-        </div>
-      </header>
-      <div className="prism-rule" />
+    <BrandSurface brand={brand}>
+      <BuyerHeader
+        brand={brand}
+        name={stand.name}
+        tagline={brand.applied ? brand.buyerTagline : "Add what you took, then check out."}
+        logoSrc={logoSrc}
+      />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-5">
         {stand.isDemo && (
           <p
             role="status"
-            className="mb-4 rounded-lg border-2 border-primary bg-lavender px-4 py-3 text-base font-medium"
+            className="mb-4 rounded-lg border-2 px-4 py-3 text-base font-medium"
+            style={{ borderColor: brand.applied ? brand.accentStripe : "var(--primary)" }}
           >
             {DEMO_BANNER}
           </p>
         )}
+        <div className="mb-4">
+          <PaymentTrust brand={brand} />
+        </div>
         {items.length === 0 ? (
           <p className="text-lg">This stand hasn&apos;t listed anything yet.</p>
         ) : (
@@ -91,7 +88,8 @@ export default async function StandPage({ params }: PageProps<"/s/[slug]">) {
             demo={stand.isDemo}
           />
         )}
+        <PoweredBy brand={brand} />
       </main>
-    </>
+    </BrandSurface>
   );
 }

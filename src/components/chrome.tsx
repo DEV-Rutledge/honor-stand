@@ -45,6 +45,7 @@ const TABS = [
   { href: "/manage/products", label: "Products" },
   { href: "/manage/payments", label: "Payments" },
   { href: "/manage/print", label: "Print" },
+  { href: "/manage/branding", label: "Branding" },
   { href: "/manage/settings", label: "Settings" },
 ] as const;
 
@@ -78,13 +79,13 @@ export function OwnerShell({
         </div>
         <div className="prism-rule" />
         <nav aria-label="Manage" className="border-b bg-card">
-          <ul className="mx-auto grid max-w-3xl grid-cols-5">
+          <ul className="mx-auto flex max-w-3xl overflow-x-auto">
             {TABS.map((t) => (
-              <li key={t.href}>
+              <li key={t.href} className="min-w-0 flex-1">
                 <Link
                   href={t.href}
                   aria-current={active === t.href ? "page" : undefined}
-                  className={`flex min-h-12 items-center justify-center px-1 text-sm font-medium ${
+                  className={`flex min-h-11 items-center justify-center px-2 text-sm font-medium whitespace-nowrap ${
                     active === t.href
                       ? "border-b-2 border-primary text-primary"
                       : "text-muted-foreground"

@@ -135,6 +135,45 @@ Account Link return: `/manage/payments?stripe=return`. Refresh: `/api/manage/str
 - Uploaded spec used in this build: `SPEC-pay-at-stand.md`
 - Named Free Products path: `/workspace/free-products/honor-stand/SPEC-pay-at-stand.md`
 
+## Dec 29, 2026: Stand branding
+
+This note is for the Claude engineering team. The repo is public: no keys, real business names, client details, or pricing.
+
+### What was built
+
+Farmers get one **Branding** tab at `/manage/branding` for stand name, tagline, logo, colors and an optional sign photo. Saved branding carries onto the buyer page, invoice/receipt, daily tally and printed sign. Logo generation is only a disabled **Logo design · coming soon** entry.
+
+- Spec: GitHub issue #5, also attached during the build as `SPEC-stand-branding.md`
+- Named Free Products path: `/workspace/free-products/honor-stand/SPEC-stand-branding.md`
+- Built on `main` `62f7580` (includes PR #3)
+- Merged to `main` as PR #6.
+
+Slices:
+
+1. Migration `003_stand_branding`, branding schema, resolver, farm-stand sign presets.
+2. Branding tab, live buyer and sign previews, "Make it yours (optional)" after stand creation, Print tab link.
+3. Buyer page and invoice/receipt branding.
+4. Sign photo in Postgres, sign inherits brand colors, sign-only tagline and color overrides.
+5. Daily tally header, optional stand name on large labels, Stripe branding help note, coming-soon entry.
+
+### Decisions / calls
+
+- Unsaved stands, including stands created after this ships, keep today's Prism look until the farmer saves branding.
+- Owner app chrome stays the current look. Branding applies to buyer-facing surfaces, the printed sign, and a light tally header.
+- "Powered by Honor Stand" always shows on the buyer page, receipt and sign.
+- Shared tagline stays in `sign.tagline`. Sign override is `sign.taglineOverride`.
+- Sign uses brand colors unless `sign.useOwnColors` is on. Migration turns that on for stands whose saved sign colors were not default white/black, so Prism purple and Charcoal signs keep those hex values as Custom.
+- Wood preset is `#684828` on cream, slightly darker than the spec's `#6B4A2B`, so the existing 7:1 sign-theme test still passes (the spec pair measured 6.997:1).
+- Sign photos are resized in the browser to 1600 px, re-encoded, EXIF dropped, stored as `bytea`, served from `/api/sign-photo/[slug]` with the same `nosniff` and `default-src 'none'` headers as logos.
+- Stripe Checkout is not restyled. The Payments page shows the help note next to the Stripe connection. That note is a sibling of `StripeConnect`.
+- No Bitter/Karla webfonts in this build: buyer pages keep Space Grotesk so the owner/buyer type stays consistent until Ryan decides the farm-stand chrome.
+
+### Unconfirmed defaults (one config spot: `src/lib/brand-defaults.ts`)
+
+1. Owner app keeps its current look (`ownerAppKeepsCurrentLook: true`).
+2. "Powered by Honor Stand" always shows (`poweredByAlwaysShows: true`).
+3. Existing stands keep their current look until the farmer saves branding (`unsavedStandsKeepCurrentLook: true`). New stands use the same rule.
+
 ## 2026-12-29 — UX pass: guided setup, fewer-tap checkout, card/Link only, demo stand
 
 PR: https://github.com/DEV-Rutledge/honor-stand/pull/11 (draft, against `main`). **Do not merge or deploy without Ryan's yes.**
@@ -145,34 +184,32 @@ PR: https://github.com/DEV-Rutledge/honor-stand/pull/11 (draft, against `main`).
 ### Built
 
 1. **Checkout filter.** `src/lib/stripe.ts` sends `allowed_payment_method_types: ["card", "link"]`. Installed SDK is stripe 23.4.0, API `2026-12-16.endive`. `SessionCreateParams` has `allowed_payment_method_types` and no create-time `payment_method_types`. Unit test mocks the Stripe client.
-2. **Guided setup.** After the owner card, new stands go to `/manage/setup`. Progress lives in `stands.setup`. Steps: add items, how buyers pay (plain-language Stripe copy), print QR, ready screen. Branding step stays hidden until PR #6 is merged. Sales shows a dismissible checklist for unfinished stands.
+2. **Guided setup.** After the owner card, new stands go to `/manage/setup`. Progress lives in `stands.setup`. Steps: add items, make it yours (Branding tab), how buyers pay (plain-language Stripe copy), print QR, ready screen. Sales shows a dismissible checklist for unfinished stands.
 3. **Cash/Venmo sheet.** Card-not-ready **Pay $X** and card-ready **I'll pay another way** open a sheet on the stand page. Cash confirm is in the same sheet. Invoice page stays for Stripe return, receipts, and no-JS.
-4. **Demo stand.** Migration `004_ux_pass` adds `is_demo` and `setup`, then seeds **Sunny Acres Farm Stand** at `/s/sunny-acres`. `/s/demo` redirects there. Card checkout is refused. Cash walkthrough is labeled **Demo, no charge**. Demo invoices older than a day are cleaned up. No usable owner key.
+4. **Demo stand.** Migration `004_ux_pass` adds `is_demo` and `setup` after branding's `003`, then seeds **Sunny Acres Farm Stand** at `/s/sunny-acres` with Stand green branding and tagline "Fresh from our farm". `/s/demo` redirects there. Card checkout is refused. Cash walkthrough is labeled **Demo, no charge**. Demo invoices older than a day are cleaned up. No usable owner key.
 5. **Polish.** Friendlier empty states, `not-found` / `error` / owner `loading`, receipt **You're all done. Enjoy!** and **Back to the stand**, Try again on failed buyer requests, safe-area padding, row tap to add.
 
 ### Decisions
 
-- Owner app keeps today's look. Buyer pages keep current tokens until #6's brand work lands.
-- Branding setup step is hidden while #6 is unmerged. Progress says **Step n of 3**, not of 5.
+- Owner app keeps today's look. Buyer pages use #6 brand tokens.
+- Branding setup step is shown now that #6 is on `main`. Progress says **Step n of 4**.
 - Cash walkthrough on the demo is allowed. Card is always refused.
 - Sheet creates the invoice when it opens so Venmo/Cash App links can include the invoice number. A single enabled method skips the method list.
 - Setup reuses PR #4's owner Stripe permission/config messages, now on `main`.
-- Migration is `004_ux_pass` because #6 still holds `003_stand_branding`.
+- Migration is `004_ux_pass`, after `003_stand_branding`.
 
 ### Overlaps and merge order
 
-- **PR #4** is merged. This branch merged `origin/main` (merge commit, no rebase). Setup shows the same owner Stripe errors as Payments.
-- **PR #6** is still open. Overlapping files likely include `src/db/migrations.ts`, `src/app/s/[slug]/page.tsx`, `src/app/i/[token]/page.tsx`, `src/app/start/start-form.tsx`, `src/components/client/shop.tsx`, `src/app/manage/payments/page.tsx`, `src/components/chrome.tsx`. Suggested order: merge #6 first if Ryan wants branding in the same release, then this UX pass, then point the demo seed at #6's farm-stand brand. If this PR merges first, #6 should keep migration `003` only if it still applies cleanly after `004`, or rebase and keep both additive migrations in number order.
+- **PR #4** and **PR #6** are both merged. This branch merged `origin/main` twice (merge commits, no rebase, no force-push). Setup shows the same owner Stripe errors as Payments. Buyer pages keep #6 brand frames.
 - This PR also touches Payments/`StripeConnect` only to add setup return URLs and pass through #4's `initialError`.
 
 ### Open issues
 
 - Stripe test-mode Checkout on a real connected account was not run here. After deploy (Ryan's yes), confirm Affirm, Klarna, and Cash App Pay are gone and that Save my card still works.
-- Demo seed does not set #6 branding yet.
+- Preview deployments currently lack `DATABASE_URL` (it is set on Production only), so `/s/sunny-acres` on a preview URL cannot load until Preview gets a database.
 - Root `loading.tsx` was left out so `notFound()` still returns HTTP 404.
 
 ### Next steps
 
 1. Ryan reviews the draft PR. Do not merge, push to `main`, or deploy without his yes.
-2. After #6 merges, show the branding setup step and seed the demo with the Stand green preset.
-3. After deploy, run one Stripe test-mode checkout and screenshot `/s/sunny-acres`.
+2. After deploy, run one Stripe test-mode checkout and screenshot `/s/sunny-acres`.

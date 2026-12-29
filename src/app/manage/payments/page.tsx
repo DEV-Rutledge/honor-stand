@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { OwnerShell } from "@/components/chrome";
 import { PaymentsForm } from "@/components/client/payments-form";
+import { StripeBrandingNote } from "@/components/client/stripe-branding-note";
 import { StripeConnect } from "@/components/client/stripe-connect";
 import { getDb } from "@/db";
 import { PAY_DEFAULTS } from "@/lib/pay-defaults";
@@ -53,6 +54,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/manage/
           cardToggle={PAY_DEFAULTS.cardToggleEnabled}
           initialError={stripeError}
         />
+        <StripeBrandingNote connected={status.connected} />
       </div>
       <PaymentsForm initial={stand.payments} />
     </OwnerShell>

@@ -14,6 +14,9 @@ describe("demo stand", () => {
     const stand = await standBySlug(db, DEMO_SLUG);
     expect(stand?.name).toBe(DEMO_STAND_NAME);
     expect(stand?.isDemo).toBe(true);
+    expect(stand?.branding.saved).toBe(true);
+    expect(stand?.branding.preset).toBe("stand-green");
+    expect(stand?.sign.tagline).toBe("Fresh from our farm");
     const products = await listProducts(db, stand!.id);
     expect(products.map((p) => p.name)).toEqual([
       "Eggs (dozen)",

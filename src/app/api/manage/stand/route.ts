@@ -10,7 +10,7 @@ export const PUT = route(async (req) => {
   return { ok: true };
 });
 
-/** Deletes the stand and every product, invoice and logo. The owner types the stand name to confirm. */
+/** Deletes the stand and every product, invoice, logo and sign photo. The owner types the stand name to confirm. */
 export const DELETE = route(async (req) => {
   const stand = await ownerOr401();
   const b = z.object({ confirm: z.string() }).parse(await json(req));

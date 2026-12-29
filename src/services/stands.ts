@@ -1,9 +1,15 @@
 import { z } from "zod";
 import type { Db } from "@/db";
+import {
+  brandingSaveSchema,
+  DEFAULT_SAVED_BRANDING,
+  parseBranding,
+  type Branding,
+} from "@/lib/branding";
 import { hashKey, keyMatches, newId, newOwnerKey, slugFor } from "@/lib/keys";
 import { EMPTY_PAYMENTS, paymentsSchema, type Payments } from "@/lib/payments";
 import { parseSetup, type SetupRecord } from "@/lib/setup";
-import { defaultSign, signSchema, type Sign } from "@/lib/sign";
+import { contrast, defaultSign, MIN_SIGN_CONTRAST, signSchema, type Sign } from "@/lib/sign";
 import { allow } from "./rate-limit";
 
 export interface Stand {
@@ -13,9 +19,12 @@ export interface Stand {
   timeZone: string;
   payments: Payments;
   sign: Sign;
+  branding: Branding;
   hasLogo: boolean;
   isDemo: boolean;
   setup: SetupRecord;
+  hasSignPhoto: boolean;
+  signPhotoUpdatedAt: string | null;
 }
 
 type Row = {
@@ -25,17 +34,21 @@ type Row = {
   time_zone: string;
   payments: unknown;
   sign: unknown;
+  branding: unknown;
   has_logo: boolean;
   is_demo: boolean;
   setup: unknown;
+  has_sign_photo: boolean;
+  sign_photo_updated_at: Date | string | null;
 };
 
 const COLS =
-  "id, slug, name, time_zone, payments, sign, logo is not null as has_logo, is_demo, setup";
+  "id, slug, name, time_zone, payments, sign, branding, logo is not null as has_logo, is_demo, setup, sign_photo is not null as has_sign_photo, sign_photo_updated_at";
 
 function toStand(r: Row): Stand {
   const p = paymentsSchema.safeParse(r.payments);
   const s = signSchema.safeParse(r.sign);
+  const photoAt = r.sign_photo_updated_at;
   return {
     id: r.id,
     slug: r.slug,
@@ -43,9 +56,12 @@ function toStand(r: Row): Stand {
     timeZone: r.time_zone,
     payments: p.success ? p.data : EMPTY_PAYMENTS,
     sign: s.success ? s.data : defaultSign(r.name),
+    branding: parseBranding(r.branding),
     hasLogo: r.has_logo,
     isDemo: !!r.is_demo,
     setup: parseSetup(r.setup),
+    hasSignPhoto: r.has_sign_photo,
+    signPhotoUpdatedAt: photoAt ? new Date(photoAt).toISOString() : null,
   };
 }
 
@@ -74,8 +90,8 @@ export async function createStand(
   const ownerKey = newOwnerKey();
   const id = newId();
   const rows = await db.query<Row>(
-    `insert into stands (id, slug, name, time_zone, owner_key_hash, payments, sign)
-     values ($1, $2, $3, $4, $5, $6, $7) returning ${COLS}`,
+    `insert into stands (id, slug, name, time_zone, owner_key_hash, payments, sign, branding)
+     values ($1, $2, $3, $4, $5, $6, $7, $8) returning ${COLS}`,
     [
       id,
       slugFor(name),
@@ -84,6 +100,7 @@ export async function createStand(
       hashKey(ownerKey),
       JSON.stringify(EMPTY_PAYMENTS),
       JSON.stringify(defaultSign(name)),
+      JSON.stringify({}),
     ],
   );
   return { stand: toStand(rows[0]!), ownerKey };
@@ -112,6 +129,11 @@ export async function standBySlug(db: Db, slug: string): Promise<Stand | null> {
   return rows[0] ? toStand(rows[0]) : null;
 }
 
+export async function standById(db: Db, id: string): Promise<Stand | null> {
+  const rows = await db.query<Row>(`select ${COLS} from stands where id = $1`, [id]);
+  return rows[0] ? toStand(rows[0]) : null;
+}
+
 export async function updateStandName(db: Db, standId: string, name: string, timeZone: string) {
   await db.query("update stands set name = $2, time_zone = $3 where id = $1", [
     standId,
@@ -130,6 +152,58 @@ export async function updateSign(db: Db, standId: string, input: unknown): Promi
   const s = signSchema.parse(input);
   await db.query("update stands set sign = $2 where id = $1", [standId, JSON.stringify(s)]);
   return s;
+}
+
+export async function saveBranding(db: Db, stand: Stand, input: unknown): Promise<Stand> {
+  const b = brandingSaveSchema.parse(input);
+  const branding: Branding = { ...b.branding, saved: true };
+  const sign: Sign = {
+    ...stand.sign,
+    tagline: b.tagline,
+    taglineOverride: b.taglineOverride,
+    useOwnColors: b.useOwnColors,
+    showPhoto: b.showPhoto ?? stand.sign.showPhoto,
+    bg: b.signBg ?? stand.sign.bg,
+    fg: b.signFg ?? stand.sign.fg,
+  };
+  if (sign.useOwnColors && contrast(sign.bg, sign.fg) < MIN_SIGN_CONTRAST) {
+    throw new z.ZodError([
+      {
+        code: "custom",
+        path: ["signFg"],
+        message:
+          "Those two colors are too close to read from a distance. Pick colors with more contrast.",
+      },
+    ]);
+  }
+  await db.query("update stands set name = $2, branding = $3, sign = $4 where id = $1", [
+    stand.id,
+    standNameSchema.parse(b.name),
+    JSON.stringify(branding),
+    JSON.stringify(sign),
+  ]);
+  return (await standById(db, stand.id))!;
+}
+
+/** Clears colors, tagline override and sign photo choice. Keeps the logo. */
+export async function resetBranding(db: Db, stand: Stand): Promise<Stand> {
+  const sign: Sign = {
+    ...stand.sign,
+    taglineOverride: "",
+    useOwnColors: false,
+    showPhoto: true,
+  };
+  await db.query(
+    `update stands
+        set branding = $2,
+            sign = $3,
+            sign_photo = null,
+            sign_photo_type = null,
+            sign_photo_updated_at = null
+      where id = $1`,
+    [stand.id, JSON.stringify(DEFAULT_SAVED_BRANDING), JSON.stringify(sign)],
+  );
+  return (await standById(db, stand.id))!;
 }
 
 export async function setLogo(
@@ -155,6 +229,38 @@ export async function getLogo(
   );
   const r = rows[0];
   return r?.logo && r.logo_type ? { bytes: new Uint8Array(r.logo), type: r.logo_type } : null;
+}
+
+export async function setSignPhoto(
+  db: Db,
+  standId: string,
+  bytes: Uint8Array | null,
+  type: string | null,
+) {
+  await db.query(
+    `update stands
+        set sign_photo = $2, sign_photo_type = $3, sign_photo_updated_at = $4
+      where id = $1`,
+    [standId, bytes ? Buffer.from(bytes) : null, type, bytes ? new Date().toISOString() : null],
+  );
+}
+
+export async function getSignPhoto(
+  db: Db,
+  slug: string,
+): Promise<{ bytes: Uint8Array; type: string; updatedAt: string | null } | null> {
+  const rows = await db.query<{
+    sign_photo: Uint8Array | null;
+    sign_photo_type: string | null;
+    sign_photo_updated_at: Date | string | null;
+  }>("select sign_photo, sign_photo_type, sign_photo_updated_at from stands where slug = $1", [slug]);
+  const r = rows[0];
+  if (!r?.sign_photo || !r.sign_photo_type) return null;
+  return {
+    bytes: new Uint8Array(r.sign_photo),
+    type: r.sign_photo_type,
+    updatedAt: r.sign_photo_updated_at ? new Date(r.sign_photo_updated_at).toISOString() : null,
+  };
 }
 
 /** Replaces the owner key; every device signed in with the old one is signed out. */

@@ -29,6 +29,11 @@ export function SetupFlow({
   qrSvg,
   slug,
   hasLogo,
+  hasPhoto,
+  photoVersion,
+  brandBg,
+  brandFg,
+  brandingSaved,
 }: {
   progress: SetupProgress;
   products: ProductView[];
@@ -42,6 +47,11 @@ export function SetupFlow({
   qrSvg: string;
   slug: string;
   hasLogo: boolean;
+  hasPhoto: boolean;
+  photoVersion: string | null;
+  brandBg: string;
+  brandFg: string;
+  brandingSaved: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -173,6 +183,46 @@ export function SetupFlow({
         </section>
       )}
 
+      {step === "branding" && (
+        <section className="flex flex-col gap-4" aria-labelledby="setup-branding">
+          <h1 id="setup-branding" className="text-2xl font-semibold">
+            Make it yours (optional)
+          </h1>
+          <p>Add a logo, colors and a tagline on the Branding tab, then come back here.</p>
+          <Link
+            href="/manage/branding"
+            className="inline-flex h-12 items-center rounded-lg bg-primary px-5 font-medium text-primary-foreground"
+          >
+            Open Branding
+          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              size="lg"
+              className="h-12"
+              disabled={busy}
+              onClick={() =>
+                void (progress.steps.find((s) => s.id === "branding")?.done
+                  ? continueFrom("branding")
+                  : skip("branding"))
+              }
+            >
+              Continue
+            </Button>
+            <Button
+              variant="outline"
+              className="h-12"
+              disabled={busy}
+              onClick={() => void skip("branding")}
+            >
+              Skip for now
+            </Button>
+            <Button variant="ghost" className="h-12" onClick={() => setStep("items")}>
+              Back
+            </Button>
+          </div>
+        </section>
+      )}
+
       {step === "pay" && (
         <section className="flex flex-col gap-4" aria-labelledby="setup-pay">
           <h1 id="setup-pay" className="text-2xl font-semibold">
@@ -251,7 +301,12 @@ export function SetupFlow({
             qrSvg={qrSvg}
             initial={sign}
             hasLogo={hasLogo}
+            hasPhoto={hasPhoto}
+            photoVersion={photoVersion}
             payments={payments}
+            brandBg={brandBg}
+            brandFg={brandFg}
+            brandingSaved={brandingSaved}
           />
           <div className="flex flex-wrap gap-3 print:hidden">
             <Button
@@ -308,6 +363,9 @@ export function SetupFlow({
             <li>✓ Items listed ({products.filter((p) => p.active).length})</li>
             <li>✓ How buyers can pay: {paySummary}</li>
             <li>{progress.record.printedAt ? "✓" : "–"} QR sign printed</li>
+            <li>
+              {progress.steps.find((s) => s.id === "branding")?.done ? "✓" : "–"} Branding set
+            </li>
           </ul>
           <div
             className="size-44 bg-white p-1"

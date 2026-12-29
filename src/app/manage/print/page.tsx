@@ -4,6 +4,7 @@ import { OwnerShell } from "@/components/chrome";
 import { LabelDesigner } from "@/components/client/label-designer";
 import { SignDesigner } from "@/components/client/sign-designer";
 import { getDb } from "@/db";
+import { resolveBrand } from "@/lib/branding";
 import { requestOrigin, requireStand } from "@/lib/server";
 import { listProducts } from "@/services/products";
 
@@ -33,6 +34,11 @@ export default async function PrintPage({ searchParams }: PageProps<"/manage/pri
       svg: await qr(`${standUrl}?i=${p.id}`),
     })),
   );
+  const brand = resolveBrand({
+    branding: stand.branding,
+    sign: stand.sign,
+    hasPhoto: stand.hasSignPhoto,
+  });
 
   const tabLink = (id: "labels" | "sign", text: string) => (
     <a
@@ -51,7 +57,7 @@ export default async function PrintPage({ searchParams }: PageProps<"/manage/pri
         {tabLink("sign", "Stand sign")}
       </div>
       {tab === "labels" ? (
-        <LabelDesigner items={items} />
+        <LabelDesigner items={items} standName={stand.name} />
       ) : (
         <SignDesigner
           slug={stand.slug}
@@ -59,7 +65,12 @@ export default async function PrintPage({ searchParams }: PageProps<"/manage/pri
           qrSvg={await qr(standUrl)}
           initial={stand.sign}
           hasLogo={stand.hasLogo}
+          hasPhoto={stand.hasSignPhoto}
+          photoVersion={stand.signPhotoUpdatedAt}
           payments={stand.payments}
+          brandBg={brand.signBg}
+          brandFg={brand.signFg}
+          brandingSaved={brand.applied}
         />
       )}
     </OwnerShell>

@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { OwnerShell } from "@/components/chrome";
 import { SetupFlow } from "@/components/client/setup-flow";
 import { getDb } from "@/db";
+import { resolveBrand } from "@/lib/branding";
 import { PAY_DEFAULTS } from "@/lib/pay-defaults";
 import { requestOrigin, requireStand } from "@/lib/server";
 import {
@@ -57,6 +58,11 @@ export default async function SetupPage({ searchParams }: PageProps<"/manage/set
   const products = await listProducts(db, stand.id, true);
   const origin = await requestOrigin();
   const standUrl = `${origin}/s/${stand.slug}`;
+  const brand = resolveBrand({
+    branding: fresh.branding,
+    sign: fresh.sign,
+    hasPhoto: fresh.hasSignPhoto,
+  });
 
   return (
     <OwnerShell standName={stand.name} slug={stand.slug} active="/manage/setup">
@@ -73,6 +79,11 @@ export default async function SetupPage({ searchParams }: PageProps<"/manage/set
         qrSvg={await qr(standUrl)}
         slug={stand.slug}
         hasLogo={stand.hasLogo}
+        hasPhoto={fresh.hasSignPhoto}
+        photoVersion={fresh.signPhotoUpdatedAt}
+        brandBg={brand.signBg}
+        brandFg={brand.signFg}
+        brandingSaved={brand.applied}
       />
     </OwnerShell>
   );

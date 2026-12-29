@@ -95,3 +95,18 @@
   height: 2px;
   background: var(--prism-gradient);
 }
+
+/* Farmer brand on buyer-facing pages. Colors come from validated CSS variables. */
+.stand-brand {
+  background: var(--brand-surface, var(--background));
+  color: var(--brand-body, var(--foreground));
+}
+.stand-brand h1,
+.stand-brand h2,
+.stand-brand h3 {
+  font-family: var(--font-heading);
+}
+.brand-stripe {
+  height: 4px;
+  background: var(--brand-accent, #b23a2a);
+}

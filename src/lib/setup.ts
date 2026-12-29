@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-/** Branding tab ships in draft PR #6. Hide the setup step until that work is on main. */
-export const BRANDING_STEP_ENABLED = false;
+/** Branding tab is on main after PR #6. */
+export const BRANDING_STEP_ENABLED = true;
 
 export const SETUP_STEPS = ["items", "branding", "pay", "print"] as const;
 export type SetupStepId = (typeof SETUP_STEPS)[number];
@@ -27,6 +27,7 @@ export type SetupFacts = {
   productCount: number;
   chargesEnabled: boolean;
   hasPaymentHandle: boolean;
+  brandingSaved: boolean;
 };
 
 export type DerivedStep = {
@@ -60,7 +61,7 @@ export function visibleSetupSteps(): SetupStepId[] {
 
 function stepDone(id: SetupStepId, record: SetupRecord, facts: SetupFacts): boolean {
   if (id === "items") return facts.productCount > 0;
-  if (id === "branding") return false;
+  if (id === "branding") return facts.brandingSaved;
   if (id === "pay")
     return facts.chargesEnabled || facts.hasPaymentHandle || !!record.cashOnlyAt;
   if (id === "print") return !!record.printedAt;

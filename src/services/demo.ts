@@ -5,6 +5,7 @@ import {
   DEMO_STAND_ID,
   DEMO_STAND_NAME,
 } from "@/lib/demo";
+import { DEFAULT_SAVED_BRANDING } from "@/lib/branding";
 import { hashKey, newOwnerKey } from "@/lib/keys";
 import { EMPTY_PAYMENTS } from "@/lib/payments";
 import { defaultSign } from "@/lib/sign";
@@ -24,8 +25,8 @@ export async function seedDemoStand(db: Db): Promise<void> {
   if (!existing[0]) {
     const discardedKey = newOwnerKey();
     await db.query(
-      `insert into stands (id, slug, name, time_zone, owner_key_hash, payments, sign, is_demo, setup)
-       values ($1, $2, $3, $4, $5, $6, $7, true, '{}'::jsonb)`,
+      `insert into stands (id, slug, name, time_zone, owner_key_hash, payments, sign, branding, is_demo, setup)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, true, '{}'::jsonb)`,
       [
         DEMO_STAND_ID,
         DEMO_SLUG,
@@ -37,6 +38,19 @@ export async function seedDemoStand(db: Db): Promise<void> {
           ...defaultSign(DEMO_STAND_NAME),
           tagline: "Fresh from our farm",
         }),
+        JSON.stringify(DEFAULT_SAVED_BRANDING),
+      ],
+    );
+  } else {
+    await db.query(
+      `update stands
+          set branding = $2,
+              sign = coalesce(sign, '{}'::jsonb) || $3::jsonb
+        where id = $1 and is_demo = true`,
+      [
+        existing[0].id,
+        JSON.stringify(DEFAULT_SAVED_BRANDING),
+        JSON.stringify({ tagline: "Fresh from our farm" }),
       ],
     );
   }

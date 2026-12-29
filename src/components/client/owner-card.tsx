@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ export function OwnerCard({
   standName: string;
   onDone: () => void;
 }) {
+  const router = useRouter();
   const credential = `${standId}.${ownerKey}`;
   const [svg, setSvg] = useState("");
   const [saved, setSaved] = useState(false);
@@ -73,9 +75,19 @@ export function OwnerCard({
         />
         I saved my owner card
       </label>
-      <Button size="lg" className="self-start print:hidden" disabled={!saved} onClick={onDone}>
-        Continue
-      </Button>
+      <div className="flex flex-wrap gap-3 print:hidden">
+        <Button size="lg" disabled={!saved} onClick={onDone}>
+          Continue
+        </Button>
+        <Button
+          size="lg"
+          variant="outline"
+          disabled={!saved}
+          onClick={() => router.push("/manage/branding")}
+        >
+          Make it yours (optional)
+        </Button>
+      </div>
     </section>
   );
 }

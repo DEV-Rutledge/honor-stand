@@ -7,6 +7,7 @@ import {
   type SetupRecord,
   type SetupStepId,
 } from "@/lib/setup";
+import { brandingSaved } from "@/lib/branding";
 import { listProducts } from "./products";
 import { stripeStatus } from "./stand-stripe";
 import type { Stand } from "./stands";
@@ -20,6 +21,7 @@ export async function setupProgress(db: Db, stand: Stand): Promise<SetupProgress
     productCount: products.filter((p) => p.active).length,
     chargesEnabled: stripe.chargesEnabled,
     hasPaymentHandle: hasPaymentHandle(stand.payments),
+    brandingSaved: brandingSaved(stand.branding),
   });
 }
 

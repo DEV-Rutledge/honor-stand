@@ -8,7 +8,7 @@ test("new farmer can skip through setup and resume later", async ({ page }) => {
   await page.getByRole("button", { name: "Start my stand" }).click();
   await page.getByLabel("I saved my owner card").check();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText(/Step 1 of 3/)).toBeVisible();
+  await expect(page.getByText(/Step 1 of 4/)).toBeVisible();
   await expect(page.getByRole("progressbar")).toBeVisible();
   await page.getByRole("button", { name: "Eggs" }).click();
   await expect(page.getByRole("status")).toContainText("Eggs");
@@ -16,6 +16,8 @@ test("new farmer can skip through setup and resume later", async ({ page }) => {
   await page.getByRole("button", { name: "Add product" }).click();
   await expect(page.getByRole("list", { name: "Products" })).toContainText("Eggs");
   await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Make it yours (optional)" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip for now" }).click();
   await expect(page.getByRole("heading", { name: "Choose how buyers pay you" })).toBeVisible();
   await expect(page.getByText("your own Stripe account", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Cash only for now" }).click();

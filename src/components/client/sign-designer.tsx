@@ -1,19 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { call } from "./api";
 import { PrintPages } from "./label-designer";
 import { card, input, label as labelCls } from "@/components/chrome";
 import { Button } from "@/components/ui/button";
-import {
-  contrast,
-  MAX_LOGO_BYTES,
-  MIN_SIGN_CONTRAST,
-  SIGN_SIZES,
-  SIGN_THEMES,
-  type Sign,
-} from "@/lib/sign";
+import { BRAND_DEFAULTS, POWERED_BY } from "@/lib/brand-defaults";
+import { contrast, MIN_SIGN_CONTRAST, SIGN_SIZES, SIGN_THEMES, type Sign } from "@/lib/sign";
 
 type Payments = { venmo: string; cashapp: string; paypal: string; square: string; cash: boolean };
 
@@ -33,45 +28,49 @@ export function SignDesigner({
   qrSvg,
   initial,
   hasLogo,
+  hasPhoto,
+  photoVersion,
   payments,
+  brandBg,
+  brandFg,
+  brandingSaved,
 }: {
   slug: string;
   standUrl: string;
   qrSvg: string;
   initial: Sign;
   hasLogo: boolean;
+  hasPhoto: boolean;
+  photoVersion: string | null;
   payments: Payments;
+  brandBg: string;
+  brandFg: string;
+  brandingSaved: boolean;
 }) {
   const router = useRouter();
   const [s, setS] = useState<Sign>(initial);
-  const [logoVersion, setLogoVersion] = useState(hasLogo ? 1 : 0);
+  const [overrideOn, setOverrideOn] = useState(Boolean(initial.taglineOverride));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const ratio = contrast(s.bg, s.fg);
+  const inherit = brandingSaved && !s.useOwnColors;
+  const bg = inherit ? brandBg : s.bg;
+  const fg = inherit ? brandFg : s.fg;
+  const ratio = contrast(bg, fg);
   const readable = ratio >= MIN_SIGN_CONTRAST;
   const size = SIGN_SIZES.find((z) => z.id === s.size)!;
   const theme = SIGN_THEMES.find((t) => t.bg === s.bg && t.fg === s.fg)?.id ?? "custom";
+  const printedTagline = s.taglineOverride.trim() || s.tagline;
+  const showPhoto = hasPhoto && s.showPhoto;
 
   async function save() {
-    const r = await call<Sign>("/api/manage/sign", "PUT", s);
+    const r = await call<Sign>("/api/manage/sign", "PUT", {
+      ...s,
+      taglineOverride: overrideOn ? s.taglineOverride : "",
+    });
     setMsg(r.ok ? { ok: true, text: "Sign saved." } : { ok: false, text: r.error });
     if (r.ok) router.refresh();
   }
 
-  async function upload(file: File) {
-    if (file.size > MAX_LOGO_BYTES) return setMsg({ ok: false, text: "Logos can be up to 300 KB" });
-    const r = await call("/api/manage/logo", "PUT", file);
-    if (r.ok) {
-      setLogoVersion((v) => v + 1);
-      setMsg({ ok: true, text: "Logo added." });
-    } else setMsg({ ok: false, text: r.error });
-  }
-
-  async function removeLogo() {
-    const r = await call("/api/manage/logo", "DELETE");
-    if (r.ok) setLogoVersion(0);
-  }
-
-  const text = (key: "title" | "tagline" | "footer", name: string, max: number, ph: string) => (
+  const text = (key: "title" | "footer", name: string, max: number, ph: string) => (
     <div>
       <label className={labelCls} htmlFor={`sign-${key}`}>
         {name}
@@ -90,11 +89,52 @@ export function SignDesigner({
   return (
     <div className="flex flex-col gap-5">
       <section className={`${card} flex flex-col gap-4 print:hidden`} aria-label="Sign settings">
+        <p className="text-sm">
+          <Link className="underline underline-offset-4" href="/manage/branding">
+            Change logo and colors in Branding
+          </Link>
+        </p>
         {text("title", "Title line", 40, "Sunny Acres Farm Stand")}
-        {text("tagline", "Tagline (optional)", 80, "Fresh eggs, honey and flowers")}
         {text("footer", "Footer line (optional)", 80, "Thank you for supporting our farm")}
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-5 accent-primary"
+            checked={overrideOn}
+            onChange={(e) => {
+              setOverrideOn(e.target.checked);
+              setS({ ...s, taglineOverride: e.target.checked ? s.taglineOverride || s.tagline : "" });
+            }}
+          />
+          Different tagline on the sign
+        </label>
+        {overrideOn && (
+          <div>
+            <label className={labelCls} htmlFor="sign-tagline-override">
+              Sign tagline
+            </label>
+            <input
+              id="sign-tagline-override"
+              className={input}
+              value={s.taglineOverride}
+              maxLength={80}
+              onChange={(e) => setS({ ...s, taglineOverride: e.target.value })}
+            />
+          </div>
+        )}
+
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-5 accent-primary"
+            checked={s.useOwnColors}
+            onChange={(e) => setS({ ...s, useOwnColors: e.target.checked })}
+          />
+          Use different colors for the sign
+        </label>
+
+        {s.useOwnColors && (
           <div>
             <label className={labelCls} htmlFor="sign-theme">
               Colors
@@ -105,7 +145,7 @@ export function SignDesigner({
               value={theme}
               onChange={(e) => {
                 const t = SIGN_THEMES.find((x) => x.id === e.target.value);
-                if (t) setS({ ...s, bg: t.bg, fg: t.fg });
+                if (t) setS({ ...s, bg: t.bg, fg: t.fg, useOwnColors: true });
               }}
             >
               {SIGN_THEMES.map((t) => (
@@ -122,7 +162,7 @@ export function SignDesigner({
                   type="color"
                   className="h-11 w-14"
                   value={s.bg}
-                  onChange={(e) => setS({ ...s, bg: e.target.value })}
+                  onChange={(e) => setS({ ...s, bg: e.target.value, useOwnColors: true })}
                   aria-label="Background color"
                 />
               </label>
@@ -132,7 +172,7 @@ export function SignDesigner({
                   type="color"
                   className="h-11 w-14"
                   value={s.fg}
-                  onChange={(e) => setS({ ...s, fg: e.target.value })}
+                  onChange={(e) => setS({ ...s, fg: e.target.value, useOwnColors: true })}
                   aria-label="Text color"
                 />
               </label>
@@ -144,53 +184,43 @@ export function SignDesigner({
               </p>
             )}
           </div>
-          <div>
-            <label className={labelCls} htmlFor="sign-size">
-              Size
-            </label>
-            <select
-              id="sign-size"
-              className={input}
-              value={s.size}
-              onChange={(e) => setS({ ...s, size: e.target.value as Sign["size"] })}
-            >
-              {SIGN_SIZES.map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.name}
-                </option>
-              ))}
-            </select>
+        )}
+
+        <div>
+          <label className={labelCls} htmlFor="sign-size">
+            Size
+          </label>
+          <select
+            id="sign-size"
+            className={input}
+            value={s.size}
+            onChange={(e) => setS({ ...s, size: e.target.value as Sign["size"] })}
+          >
+            {SIGN_SIZES.map((z) => (
+              <option key={z.id} value={z.id}>
+                {z.name}
+              </option>
+            ))}
+          </select>
+          <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="size-5 accent-primary"
+              checked={s.showPayments}
+              onChange={(e) => setS({ ...s, showPayments: e.target.checked })}
+            />
+            Show how to pay directly (Venmo @name, Cash App $tag…)
+          </label>
+          {hasPhoto && (
             <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 className="size-5 accent-primary"
-                checked={s.showPayments}
-                onChange={(e) => setS({ ...s, showPayments: e.target.checked })}
+                checked={s.showPhoto}
+                onChange={(e) => setS({ ...s, showPhoto: e.target.checked })}
               />
-              Show how to pay directly (Venmo @name, Cash App $tag…)
+              Show the sign photo
             </label>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <label className={`${labelCls} mb-0`} htmlFor="logo">
-            Logo (PNG, JPG or WebP, up to 300 KB)
-          </label>
-          <input
-            id="logo"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="text-sm"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (f) void upload(f);
-            }}
-          />
-          {logoVersion > 0 && (
-            <Button variant="outline" onClick={removeLogo}>
-              Remove logo
-            </Button>
           )}
         </div>
 
@@ -224,9 +254,13 @@ export function SignDesigner({
               <div className="absolute inset-x-0 top-0 h-1/2 rotate-180">
                 <SignFace
                   s={s}
+                  bg={bg}
+                  fg={fg}
+                  tagline={printedTagline}
                   qrSvg={qrSvg}
                   slug={slug}
-                  logoVersion={logoVersion}
+                  hasLogo={hasLogo}
+                  photoSrc={showPhoto ? `/api/sign-photo/${slug}?v=${photoVersion ?? "1"}` : null}
                   payLines={paymentLines(payments)}
                   url={standUrl}
                   compact
@@ -239,9 +273,13 @@ export function SignDesigner({
               <div className="absolute inset-x-0 bottom-0 h-1/2">
                 <SignFace
                   s={s}
+                  bg={bg}
+                  fg={fg}
+                  tagline={printedTagline}
                   qrSvg={qrSvg}
                   slug={slug}
-                  logoVersion={logoVersion}
+                  hasLogo={hasLogo}
+                  photoSrc={showPhoto ? `/api/sign-photo/${slug}?v=${photoVersion ?? "1"}` : null}
                   payLines={paymentLines(payments)}
                   url={standUrl}
                   compact
@@ -251,9 +289,13 @@ export function SignDesigner({
           ) : (
             <SignFace
               s={s}
+              bg={bg}
+              fg={fg}
+              tagline={printedTagline}
               qrSvg={qrSvg}
               slug={slug}
-              logoVersion={logoVersion}
+              hasLogo={hasLogo}
+              photoSrc={showPhoto ? `/api/sign-photo/${slug}?v=${photoVersion ?? "1"}` : null}
               payLines={paymentLines(payments)}
               url={standUrl}
               compact={size.w < 6}
@@ -267,17 +309,25 @@ export function SignDesigner({
 
 function SignFace({
   s,
+  bg,
+  fg,
+  tagline,
   qrSvg,
   slug,
-  logoVersion,
+  hasLogo,
+  photoSrc,
   payLines,
   url,
   compact,
 }: {
   s: Sign;
+  bg: string;
+  fg: string;
+  tagline: string;
   qrSvg: string;
   slug: string;
-  logoVersion: number;
+  hasLogo: boolean;
+  photoSrc: string | null;
   payLines: string[];
   url: string;
   compact: boolean;
@@ -288,18 +338,18 @@ function SignFace({
       data-sign
       className="flex size-full flex-col items-center justify-between text-center"
       style={{
-        background: s.bg,
-        color: s.fg,
+        background: bg,
+        color: fg,
         padding: `${0.45 * k}in`,
         printColorAdjust: "exact",
         WebkitPrintColorAdjust: "exact",
       }}
     >
-      <div className="flex flex-col items-center" style={{ gap: `${0.08 * k}in` }}>
-        {logoVersion > 0 && (
+      <div className="flex w-full flex-col items-center" style={{ gap: `${0.08 * k}in` }}>
+        {hasLogo && (
           // eslint-disable-next-line @next/next/no-img-element -- the owner's logo, served from this site
           <img
-            src={`/api/logo/${slug}?v=${logoVersion}`}
+            src={`/api/logo/${slug}`}
             alt=""
             style={{ maxHeight: `${1.1 * k}in`, maxWidth: `${3 * k}in` }}
             className="object-contain"
@@ -312,7 +362,18 @@ function SignFace({
         >
           {s.title}
         </div>
-        {s.tagline && <div style={{ fontSize: `${18 * k}pt` }}>{s.tagline}</div>}
+        {tagline && <div style={{ fontSize: `${18 * k}pt` }}>{tagline}</div>}
+        {photoSrc && (
+          // Photo band sits under the header, never behind text.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            data-sign-photo
+            src={photoSrc}
+            alt=""
+            className="w-full object-cover"
+            style={{ height: `${1.6 * k}in` }}
+          />
+        )}
       </div>
       <div className="flex flex-col items-center" style={{ gap: `${0.1 * k}in` }}>
         <div className="bg-white" style={{ padding: `${0.12 * k}in`, border: "2px solid #000" }}>
@@ -336,6 +397,9 @@ function SignFace({
       >
         {s.showPayments && payLines.length > 0 && <div>Pay directly: {payLines.join(" · ")}</div>}
         {s.footer && <div style={{ fontSize: `${13 * k}pt` }}>{s.footer}</div>}
+        {BRAND_DEFAULTS.poweredByAlwaysShows && (
+          <div style={{ fontSize: `${10 * k}pt`, opacity: 0.9 }}>{POWERED_BY}</div>
+        )}
       </div>
     </div>
   );
