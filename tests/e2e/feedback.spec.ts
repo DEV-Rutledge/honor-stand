@@ -1,18 +1,31 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { asNewDevice, buyerPage, startStand } from "./helpers";
 
 const ADMIN_KEY = "e2e-admin-key-honor-stand-32chars";
 
-test("owner can send feedback from the mascot and hide the button", async ({ page }) => {
-  await startStand(page, "Mascot Farm");
-  await page.goto("/manage");
+async function expectMascotBottomRight(page: Page) {
   const mascot = page.getByRole("button", { name: "Send feedback or request a feature" });
   await expect(mascot).toBeVisible();
   const box = await mascot.boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(44);
-  expect(box?.height).toBeGreaterThanOrEqual(44);
+  const viewport = page.viewportSize();
+  expect(box).toBeTruthy();
+  expect(viewport).toBeTruthy();
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+  expect(box!.width).toBeGreaterThanOrEqual(64);
+  expect(box!.width).toBeLessThanOrEqual(72);
+  expect(box!.x + box!.width).toBeGreaterThan(viewport!.width - 96);
+  expect(box!.y + box!.height).toBeGreaterThan(viewport!.height - 40);
+  expect(box!.y).toBeGreaterThan(viewport!.height / 2);
+  return { mascot, box: box!, viewport: viewport! };
+}
+
+test("owner can send feedback from the mascot and hide the button", async ({ page }) => {
+  await startStand(page, "Mascot Farm");
+  await page.goto("/manage");
+  const { mascot } = await expectMascotBottomRight(page);
 
   await mascot.click();
   const dialog = page.getByRole("dialog", { name: "Tell Ryan what you think" });
@@ -33,6 +46,51 @@ test("owner can send feedback from the mascot and hide the button", async ({ pag
   await expect(
     page.getByRole("button", { name: "Send feedback or request a feature" }),
   ).toBeVisible();
+});
+
+test("mascot stays fixed at the bottom-right while the owner page scrolls", async ({ page }) => {
+  await startStand(page, "Scroll Farm");
+  await page.goto("/manage");
+  await expectMascotBottomRight(page);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expectMascotBottomRight(page);
+  const footer = page.locator("footer");
+  await expect(footer).toBeVisible();
+  const mascotBox = await page.getByTestId("feedback-mascot").boundingBox();
+  const privacy = footer.getByRole("link", { name: "Privacy" });
+  const privacyBox = await privacy.boundingBox();
+  expect(mascotBox && privacyBox).toBeTruthy();
+  const overlap =
+    mascotBox!.x < privacyBox!.x + privacyBox!.width &&
+    mascotBox!.x + mascotBox!.width > privacyBox!.x &&
+    mascotBox!.y < privacyBox!.y + privacyBox!.height &&
+    mascotBox!.y + mascotBox!.height > privacyBox!.y;
+  expect(overlap).toBe(false);
+});
+
+test("reduced motion keeps the mascot still in the bottom-right corner", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await startStand(page, "Still Farm");
+  await page.goto("/manage");
+  const { mascot, box } = await expectMascotBottomRight(page);
+  await expect(mascot).toHaveAttribute("data-motion", "paused");
+  await page.waitForTimeout(1200);
+  const later = await mascot.boundingBox();
+  expect(later?.x).toBeCloseTo(box.x, 0);
+  expect(later?.y).toBeCloseTo(box.y, 0);
+});
+
+test("mascot stays clickable while walking", async ({ page }) => {
+  await startStand(page, "Walk Farm");
+  await page.goto("/manage");
+  const mascot = page.getByRole("button", { name: "Send feedback or request a feature" });
+  await expect(mascot).toBeVisible();
+  await expect(mascot).toHaveAttribute("data-motion", "walk", { timeout: 15_000 });
+  const box = await mascot.boundingBox();
+  expect(box).toBeTruthy();
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await expect(page.getByRole("dialog", { name: "Tell Ryan what you think" })).toBeVisible();
+  await expect(mascot).toHaveAttribute("data-motion", "paused");
 });
 
 test("feedback sheet is keyboard operable and Esc closes it", async ({ page }) => {

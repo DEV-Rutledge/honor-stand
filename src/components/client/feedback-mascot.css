@@ -1,7 +1,8 @@
 /* Self-contained farm-stand look so the mascot does not depend on /manage theme tokens. */
 .hs-mascot-btn {
   position: fixed;
-  right: 16px;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--hs-mascot-lift, 0px));
   z-index: 40;
   display: inline-flex;
   align-items: center;
@@ -11,10 +12,46 @@
   background: transparent;
   border-radius: 999px;
   cursor: pointer;
+  transform: translate3d(var(--hs-mascot-x, 0px), 0, 0);
+  will-change: transform;
+  touch-action: manipulation;
 }
 .hs-mascot-btn:focus-visible {
   outline: 2px solid #23301f;
   outline-offset: 2px;
+}
+.hs-mascot-figure {
+  display: inline-flex;
+  transform-origin: 50% 100%;
+  transform: scaleX(var(--hs-mascot-face, 1));
+  will-change: transform;
+  pointer-events: none;
+}
+.hs-mascot-btn.is-walking .hs-mascot-figure {
+  animation: hs-mascot-waddle 0.42s ease-in-out infinite;
+}
+.hs-mascot-btn.is-sitting .hs-mascot-figure {
+  animation: hs-mascot-sit 0.45s ease-out forwards;
+}
+@keyframes hs-mascot-waddle {
+  0%,
+  100% {
+    transform: scaleX(var(--hs-mascot-face, 1)) translateY(0) rotate(-5deg);
+  }
+  50% {
+    transform: scaleX(var(--hs-mascot-face, 1)) translateY(-5px) rotate(5deg);
+  }
+}
+@keyframes hs-mascot-sit {
+  0% {
+    transform: scaleX(var(--hs-mascot-face, 1)) scale(1, 1);
+  }
+  55% {
+    transform: scaleX(var(--hs-mascot-face, 1)) translateY(2px) scale(1.08, 0.86);
+  }
+  100% {
+    transform: scaleX(var(--hs-mascot-face, 1)) scale(1.04, 0.9);
+  }
 }
 .hs-mascot-layer {
   position: fixed;
@@ -140,6 +177,14 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hs-mascot-sheet {
+    transition: none;
+  }
+  .hs-mascot-btn,
+  .hs-mascot-figure,
+  .hs-mascot-btn.is-walking .hs-mascot-figure,
+  .hs-mascot-btn.is-sitting .hs-mascot-figure {
+    animation: none;
+    transform: none;
     transition: none;
   }
 }
