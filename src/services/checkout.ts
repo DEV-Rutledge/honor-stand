@@ -1,7 +1,7 @@
 import type { Db } from "@/db";
 import { hashKey, newId } from "@/lib/keys";
 import { CARD_MINIMUM_CENTS, PAY_DEFAULTS } from "@/lib/pay-defaults";
-import { getStripe, stripeConfigured } from "@/lib/stripe";
+import { getStripe, StripeKeyError, stripeConfigured } from "@/lib/stripe";
 import { createInvoice, invoiceByToken, type Invoice } from "./invoices";
 import { allow } from "./rate-limit";
 import { cardReady, getStandStripe } from "./stand-stripe";
@@ -337,18 +337,24 @@ export async function confirmFromReturn(
   const checkout = await checkoutBySession(db, sid);
   if (!checkout || checkout.invoiceId !== found.invoice.id) return;
   const stripe = await getStripe();
-  const session = await stripe.retrieveCheckoutSession(checkout.accountId, sid);
-  await confirmPaidSession(
-    db,
-    {
-      id: session.id,
-      paymentStatus: session.paymentStatus,
-      amountTotal: session.amountTotal,
-      currency: session.currency,
-      paymentIntentId: session.paymentIntentId,
-    },
-    checkout.accountId,
-  );
+  try {
+    const session = await stripe.retrieveCheckoutSession(checkout.accountId, sid);
+    await confirmPaidSession(
+      db,
+      {
+        id: session.id,
+        paymentStatus: session.paymentStatus,
+        amountTotal: session.amountTotal,
+        currency: session.currency,
+        paymentIntentId: session.paymentIntentId,
+      },
+      checkout.accountId,
+    );
+  } catch (e) {
+    // Buyers must not see platform key problems; the webhook can still confirm later.
+    if (e instanceof StripeKeyError) return;
+    throw e;
+  }
 }
 
 export async function markCheckoutExpired(db: Db, sessionId: string, eventAccount?: string) {

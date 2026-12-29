@@ -25,3 +25,17 @@ export async function allow(
     return true;
   });
 }
+
+/** Drop the newest event in this bucket so a failed attempt does not count toward the limit. */
+export async function refund(db: Db, bucket: string): Promise<void> {
+  await db.query(
+    `delete from rate_events
+     where ctid = (
+       select ctid from rate_events
+       where bucket = $1
+       order by at desc
+       limit 1
+     )`,
+    [bucket],
+  );
+}

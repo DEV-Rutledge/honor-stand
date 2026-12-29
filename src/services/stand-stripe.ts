@@ -1,7 +1,12 @@
 import type { Db } from "@/db";
 import { PAY_DEFAULTS } from "@/lib/pay-defaults";
-import { getStripe, stripeConfigured, StripeNotConfigured } from "@/lib/stripe";
-import { allow } from "./rate-limit";
+import {
+  getStripe,
+  isOwnerStripeSetupError,
+  stripeConfigured,
+  StripeNotConfigured,
+} from "@/lib/stripe";
+import { allow, refund } from "./rate-limit";
 import { RateLimited } from "./stands";
 
 export type StandStripe = {
@@ -105,27 +110,33 @@ export async function startOnboarding(
   origin: string,
 ): Promise<{ url: string }> {
   if (!stripeConfigured()) throw new StripeNotConfigured();
-  if (!(await allow(db, `stripe-onboard:${standId}`, 10, 3600))) {
+  const bucket = `stripe-onboard:${standId}`;
+  if (!(await allow(db, bucket, 10, 3600))) {
     throw new RateLimited("Too many Stripe setup links. Try again in an hour.");
   }
-  const stripe = await getStripe();
-  let row = await getStandStripe(db, standId);
-  if (!row) {
-    const created = await stripe.createStandardAccount();
-    await saveAccount(db, standId, created);
-    row = (await getStandStripe(db, standId))!;
-  } else if (row.disconnectedAt) {
-    await db.query(
-      "update stand_stripe set disconnected_at = null, updated_at = now() where stand_id = $1",
-      [standId],
+  try {
+    const stripe = await getStripe();
+    let row = await getStandStripe(db, standId);
+    if (!row) {
+      const created = await stripe.createStandardAccount();
+      await saveAccount(db, standId, created);
+      row = (await getStandStripe(db, standId))!;
+    } else if (row.disconnectedAt) {
+      await db.query(
+        "update stand_stripe set disconnected_at = null, updated_at = now() where stand_id = $1",
+        [standId],
+      );
+    }
+    const link = await stripe.createAccountLink(
+      row.accountId,
+      `${origin}/api/manage/stripe/refresh`,
+      `${origin}/manage/payments?stripe=return`,
     );
+    return { url: link.url };
+  } catch (e) {
+    await refund(db, bucket);
+    throw e;
   }
-  const link = await stripe.createAccountLink(
-    row.accountId,
-    `${origin}/api/manage/stripe/refresh`,
-    `${origin}/manage/payments?stripe=return`,
-  );
-  return { url: link.url };
 }
 
 /** Pull charges_enabled / details_submitted from Stripe after the owner returns. */
@@ -140,7 +151,8 @@ export async function refreshAccountStatus(db: Db, standId: string): Promise<Str
        where stand_id = $1`,
       [standId, account.chargesEnabled, account.detailsSubmitted],
     );
-  } catch {
+  } catch (e) {
+    if (isOwnerStripeSetupError(e)) throw e;
     // Keep the last known status if Stripe is unreachable.
   }
   return stripeStatus(db, standId);
