@@ -137,7 +137,7 @@ Account Link return: `/manage/payments?stripe=return`. Refresh: `/api/manage/str
 
 ## 2026-12-29 — UX pass: guided setup, fewer-tap checkout, card/Link only, demo stand
 
-PR: draft against `main`. **Do not merge or deploy without Ryan's yes.**
+PR: https://github.com/DEV-Rutledge/honor-stand/pull/11 (draft, against `main`). **Do not merge or deploy without Ryan's yes.**
 
 - Spec: GitHub issue #7, uploaded as `SPEC-ux-pass.md`
 - Named Free Products path: `/workspace/free-products/honor-stand/SPEC-ux-pass.md` (issue #7 and the uploaded spec were used)
