@@ -1,16 +1,14 @@
 /**
- * Unconfirmed branding defaults (spec §15). Change a value here without hunting
+ * Branding defaults (spec §15). Change a value here without hunting
  * through buyer pages, the owner chrome, or the sign renderer.
- *
- * Ryan has not confirmed these yet. The PR lists them.
  */
 export const BRAND_DEFAULTS = {
   /**
-   * Owner app chrome stays the current Rutledge Prism look. Farmer branding
-   * applies to buyer-facing pages, the receipt, the printed sign, and a light
-   * touch on the daily tally.
+   * Owner app chrome uses the farm-stand look (Stand green, cream, warm neutrals).
+   * Farmer branding still applies to buyer-facing pages, the receipt, and the printed sign.
+   * When the farmer has saved branding, their main color is an accent on the owner chrome.
    */
-  ownerAppKeepsCurrentLook: true,
+  ownerAppKeepsCurrentLook: false,
   /** Small "powered by Honor Stand" credit on the buyer page, receipt and sign. */
   poweredByAlwaysShows: true,
   /**

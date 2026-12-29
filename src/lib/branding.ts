@@ -128,6 +128,16 @@ export function brandingSaved(b: Branding): boolean {
   return b.saved === true;
 }
 
+/**
+ * Accent stripe on the owner app. Farm-stand chrome stays Stand green / cream;
+ * a saved farmer main color is used only as that accent.
+ */
+export function ownerAccentColor(branding: Branding, sign: Sign, hasPhoto: boolean): string {
+  if (BRAND_DEFAULTS.ownerAppKeepsCurrentLook) return "#5b3fa8";
+  const brand = resolveBrand({ branding, sign, hasPhoto });
+  return brand.applied ? brand.primary : FARM.tomato;
+}
+
 const MIN_TEXT = 4.5;
 const MIN_UI = 3;
 const MIN_TOTALS = 7;

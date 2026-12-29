@@ -8,6 +8,7 @@ import { InvoiceCard } from "@/components/invoice-card";
 import { getDb } from "@/db";
 import { formatCents } from "@/lib/money";
 import { METHOD_LABEL, METHODS } from "@/lib/payments";
+import { BRAND_DEFAULTS } from "@/lib/brand-defaults";
 import { resolveBrand } from "@/lib/branding";
 import { requestOrigin, requireStand, todayIn } from "@/lib/server";
 import { checkoutsForStandDay } from "@/services/checkout";
@@ -104,7 +105,13 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
         </div>
         <div
           className="h-1 rounded-full"
-          style={{ background: brand.applied ? brand.accentStripe : "var(--primary)" }}
+          style={{
+            background: BRAND_DEFAULTS.ownerAppKeepsCurrentLook
+              ? brand.applied
+                ? brand.accentStripe
+                : "var(--primary)"
+              : "var(--owner-accent, var(--primary))",
+          }}
           aria-hidden
         />
         {check.length > 0 && (

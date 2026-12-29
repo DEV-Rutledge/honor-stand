@@ -6,8 +6,8 @@ import { isUnclaimed, STATUS_LABEL, type Invoice } from "@/services/invoices";
 
 const tone: Record<Invoice["status"], string> = {
   open: "bg-muted",
-  buyer_paid: "bg-lavender",
-  received: "bg-prism-mint/50",
+  buyer_paid: "bg-secondary text-secondary-foreground",
+  received: "bg-[color-mix(in_srgb,var(--primary)_22%,var(--card))] text-foreground",
   not_received: "bg-[#fde7e4] text-[#8a1c14]",
   cancelled: "bg-muted text-muted-foreground",
 };
