@@ -271,3 +271,26 @@ Farmers tap a farm-stand mascot in the owner app (`/manage`) to send an idea, a 
 1. Review the draft PR. Do not merge, push to `main`, or deploy without his yes.
 2. Create a long random admin key himself, store it in his password manager, and set `HONOR_STAND_ADMIN_KEY` on Vercel. Never paste it into the repo, an issue, or chat.
 3. After deploy (with his yes): open `/admin/feedback`, sign in, send a test note from a test stand.
+
+## 2026-12-29 — Owner app farm-stand theme
+
+Draft PR against `main` after PR #12 merged at `64c5409`. **Do not merge or deploy without Ryan's yes.**
+
+Ryan decided the owner app (`/manage` and its sub-pages) should use the same warm farm-stand look as the buyer pages, instead of the Rutledge Prism chrome.
+
+### What changed
+
+- Flipped `ownerAppKeepsCurrentLook` to `false` in `src/lib/brand-defaults.ts`.
+- `/manage` uses a farm-stand theme through CSS variables on `.owner-farm`: Stand green header, cream page, warm cards, field-green buttons. Tokens remap `--primary`, `--background`, `--muted-foreground`, and the rest, so owner controls follow without one-off color overrides.
+- Owner chrome stays a fixed farm-stand default. If the farmer has saved branding, their main color is the accent stripe only. Buyer pages, receipts, and signs still use the farmer's full saved brand.
+- Unsaved buyer stands still keep the Prism look (`unsavedStandsKeepCurrentLook: true`). **Powered by Honor Stand** is unchanged.
+- Home, `/start`, and not-found keep the Prism public chrome.
+- No data or migration changes.
+- After PR #13 merged, this branch merged `origin/main` so the owner farm theme and the feedback mascot share `OwnerShell`.
+
+### Tests
+
+- Unit: owner default is farm-stand; unsaved owner accent is tomato; saved barn-red main color becomes the owner accent.
+- E2e: `/manage`, setup, branding, and payments use the farm theme; unsaved buyer pages still show `.band-dark`; saved barn red paints the owner accent stripe; existing WCAG AA contrast coverage includes the owner pages.
+
+Do not merge, push to `main`, or deploy without Ryan's yes.
