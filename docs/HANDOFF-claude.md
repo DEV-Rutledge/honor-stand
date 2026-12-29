@@ -328,9 +328,56 @@ Farmers can share `/s/<slug>/today`, a read-only page that lists current items, 
 1. Ryan reviews the draft PR. Do not merge, push to `main`, or deploy without his yes.
 2. After deploy, paste a sample stand live link into a text message and Facebook's Sharing Debugger.
 
+## 2026-12-29 — Preorders and pickup holds
+
+Draft PR against latest `main` after PRs #13, #14, and #15 merged (`7bc4f13`). **Do not merge or deploy without Ryan's yes.**
+
+Issue #8. Built behind flags, off by default. No billing or subscription code. No paid-tier price in UI copy.
+
+### Flags
+
+- `PREORDERS_ENABLED` is the deployment kill-switch. Unset means the app behaves as before: no Preorders tab, no buyer links, preorder routes 404.
+- `stands.preorders_enabled` is the per-stand unlock. Until billing exists, Ryan (or a script he runs) sets it. There is no purchase flow.
+- When the kill-switch is on and a stand is not unlocked, the farmer sees a Preorders tab with a coming-soon note and no prices. Buyers see nothing.
+- Demo stand `sunny-acres` stays read-only. Card checkout stays refused. Preorders stay closed.
+
+Unlock a stand by hand:
+
+```sql
+update stands set preorders_enabled = true where slug = 'the-stand-slug' and is_demo = false;
+```
+
+### What was built
+
+1. Migration `009_preorders`. Main keeps `006_feedback_mascot` and `007_live_today` exactly as numbered. `008` is a spare.
+2. Owner Preorders tab: items (fixed or deposit), pickup windows, cancellation note, pickup list, scan or type a code, no-show, refund, CSV.
+3. Buyer `/s/<slug>/preorder` and private `/p/<token>` with pickup code and QR.
+4. Holds with row locks. Unpaid holds expire with Checkout (30 minutes) plus lazy cleanup.
+5. Pay-ahead uses existing Connect Standard direct charges on the farmer's account. Application fee is 0. Test mode only. Reuses Checkout, webhook, and PR #4 owner/buyer Stripe error copy. Buyers have no cash/Venmo preorder path; the farmer can still hand-enter an off-platform order.
+6. Daily tally gets a separate Preorders block. Stand Expected/Shortfall stay unchanged.
+7. Linked preorder items reduce stand stock on the checkout page and on `/s/<slug>/today`.
+
+### Money and copy
+
+- Buyer money goes to the farmer's Stripe account. Rutledge never holds funds.
+- Billing, when Ryan names a price, will be a flat monthly fee paid by the farmer. This build does not implement that.
+- Product copy never states a paid-tier price.
+
+### Tests
+
+- Unit: flag off/on, last-unit hold, Checkout params, webhook confirm/expire/paid-after-release, deposit amount, pickup refusal, CSV formula protection, shared stock.
+- E2e (Playwright sets `PREORDERS_ENABLED=1`): locked stand hides buyer preorders; unlocked stand can reserve, pay mock Checkout, and show the pickup list. Demo stays closed.
+
+### Ryan still does
+
+1. Review the draft. Do not merge, push to `main`, or deploy without his yes.
+2. Leave `PREORDERS_ENABLED` unset on Vercel until he wants the feature visible.
+3. After merge, add `charge.refunded` to the Connect webhook if preorders will be turned on.
+4. Unlock test stands himself. Do not set a price in the product.
+
 ## 2026-12-29 — Mascot stays bottom-right, walks, and sits
 
-Draft PR against latest `main` after PR #15 merged at `7bc4f13`. **Do not merge or deploy without Ryan's yes.**
+Draft PR against latest `main` after PR #16 merged at `a39cdb3`. **Do not merge or deploy without Ryan's yes.**
 
 Ryan's `/manage` screenshot at 1280 px showed the helper floating mid-right. He asked for it to stay on the bottom-right of the viewport and to walk a little and sit every so often.
 
@@ -339,7 +386,7 @@ Ryan's `/manage` screenshot at 1280 px showed the helper floating mid-right. He 
 - The mascot button is `position: fixed` at the bottom-right, with `env(safe-area-inset-*)` offsets, so it stays visible while the owner page scrolls.
 - Brand's pack still has idle and happy frames only. Walk and sit are CSS transforms on those frames: a short left/right wander near the right corner (about 40 px on phones, 56 px on desktop), a flip to face travel, a waddle bob, and a squash settle on sit. Idle art is used while sitting.
 - Motion pauses while the feedback sheet is open or the tab is hidden. `prefers-reduced-motion` keeps him still in the corner.
-- If a sticky or fixed bar sits on the bottom edge, the mascot lifts above it. Owner pages already pad the footer so the helper does not cover the links. Changes stay in the mascot component and CSS so they do not collide with the farm-stand owner theme or the live stand page.
+- If a sticky or fixed bar sits on the bottom edge, the mascot lifts above it. Owner pages already pad the footer so the helper does not cover the links. Changes stay in the mascot component and CSS so they do not collide with the farm-stand owner theme, the live stand page, or preorders.
 - Tap target stays at least 44 px (68 px phone, 72 px desktop) and remains clickable mid-walk. **Hide this button** is unchanged.
 
 ### Tests

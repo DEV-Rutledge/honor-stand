@@ -10,7 +10,9 @@ import { formatCents } from "@/lib/money";
 import { METHOD_LABEL, METHODS } from "@/lib/payments";
 import { BRAND_DEFAULTS } from "@/lib/brand-defaults";
 import { resolveBrand } from "@/lib/branding";
+import { preordersLiveForStand, preordersOwnerTabVisible } from "@/lib/preorder-flag";
 import { requestOrigin, requireStand, todayIn } from "@/lib/server";
+import { preorderTally } from "@/services/preorders";
 import { checkoutsForStandDay } from "@/services/checkout";
 import { invoicesForDay, needsChecking } from "@/services/invoices";
 import { livePublicForStand, publicLiveJson } from "@/services/live";
@@ -48,6 +50,7 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
   const s = summarize(invoices);
   const tracked = products.filter((p) => p.stock !== null);
   const progress = await setupProgress(db, stand);
+  const preTally = preordersLiveForStand(stand) ? await preorderTally(db, stand, day) : null;
   const live = publicLiveJson(await livePublicForStand(db, stand));
   const origin = await requestOrigin();
   const tally = dailyTally(invoices, {
@@ -88,7 +91,12 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
   });
 
   return (
-    <OwnerShell standName={stand.name} slug={stand.slug} active="/manage">
+    <OwnerShell
+      standName={stand.name}
+      slug={stand.slug}
+      active="/manage"
+      showPreorders={preordersOwnerTabVisible()}
+    >
       <div className="flex flex-col gap-6">
         <SetupChecklist progress={progress} />
         <ShareTodayCard slug={stand.slug} standName={stand.name} origin={origin} live={live} />
@@ -209,6 +217,36 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
               </ul>
             )}
           </section>
+
+          {preTally && (
+            <section aria-labelledby="preorder-tally" className={`${card} flex flex-col gap-2`} data-testid="preorder-tally">
+              <h3 id="preorder-tally" className="text-xl font-semibold">
+                Preorders
+              </h3>
+              <p className="text-sm">
+                Card {formatCents(preTally.receivedCardCents)} · Other{" "}
+                {formatCents(preTally.receivedOtherCents)} · Refunds{" "}
+                {formatCents(preTally.refundedCents)}
+              </p>
+              <p className="text-sm">
+                Pickups today: {preTally.pickupsToday} orders, {preTally.pickedUp} picked up,{" "}
+                {preTally.balanceDue} balance due
+              </p>
+              {preTally.flags.length > 0 && (
+                <ul className="text-sm" aria-label="Preorder flags">
+                  {preTally.flags.map((f) => (
+                    <li key={f.kind}>{f.label}</li>
+                  ))}
+                </ul>
+              )}
+              <a
+                className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
+                href="/manage/preorders"
+              >
+                Open preorders
+              </a>
+            </section>
+          )}
 
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {stat("Checked out", s.checkedOutCents, "sum-checked-out")}

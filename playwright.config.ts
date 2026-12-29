@@ -29,6 +29,7 @@ export default defineConfig({
       STRIPE_MOCK: "1",
       STRIPE_WEBHOOK_SECRET: "whsec_e2e_mock_honor_stand",
       HONOR_STAND_ADMIN_KEY: "e2e-admin-key-honor-stand-32chars",
+      PREORDERS_ENABLED: "1",
     },
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,

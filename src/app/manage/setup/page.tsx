@@ -5,6 +5,7 @@ import { SetupFlow } from "@/components/client/setup-flow";
 import { getDb } from "@/db";
 import { resolveBrand } from "@/lib/branding";
 import { PAY_DEFAULTS } from "@/lib/pay-defaults";
+import { preordersOwnerTabVisible } from "@/lib/preorder-flag";
 import { requestOrigin, requireStand } from "@/lib/server";
 import {
   isOwnerStripeSetupError,
@@ -65,7 +66,12 @@ export default async function SetupPage({ searchParams }: PageProps<"/manage/set
   });
 
   return (
-    <OwnerShell standName={stand.name} slug={stand.slug} active="/manage/setup">
+    <OwnerShell
+      standName={stand.name}
+      slug={stand.slug}
+      active="/manage/setup"
+      showPreorders={preordersOwnerTabVisible()}
+    >
       <SetupFlow
         progress={progress}
         products={products}
