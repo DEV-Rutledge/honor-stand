@@ -25,7 +25,7 @@ const CUSTOM_DEFAULT = {
   round: false,
 };
 
-export function LabelDesigner({ items }: { items: Item[] }) {
+export function LabelDesigner({ items, standName }: { items: Item[]; standName?: string }) {
   const [sheetId, setSheetId] = useState("avery-5160");
   const [custom, setCustom] = useState(CUSTOM_DEFAULT);
   const [copies, setCopies] = useState<Record<string, number>>(() =>
@@ -33,6 +33,7 @@ export function LabelDesigner({ items }: { items: Item[] }) {
   );
   const [start, setStart] = useState(1);
   const [showPrice, setShowPrice] = useState(false);
+  const [showStandName, setShowStandName] = useState(false);
   const [nudge, setNudge] = useState({ x: 0, y: 0 }); // mm
 
   const parsedCustom = customSheetSchema.safeParse(custom);
@@ -204,6 +205,16 @@ export function LabelDesigner({ items }: { items: Item[] }) {
             />
             Print prices
           </label>
+          <label className="flex min-h-11 items-center gap-2 self-end text-sm">
+            <input
+              type="checkbox"
+              className="size-5 accent-primary"
+              checked={showStandName}
+              onChange={(e) => setShowStandName(e.target.checked)}
+              disabled={small}
+            />
+            Print stand name
+          </label>
         </div>
         {showPrice && !small && (
           <p className="text-sm text-muted-foreground">
@@ -236,6 +247,7 @@ export function LabelDesigner({ items }: { items: Item[] }) {
                   item={p.item}
                   small={small}
                   showPrice={showPrice && !small}
+                  standName={showStandName && !small ? standName : undefined}
                 />
               ))
           }
@@ -252,6 +264,7 @@ function LabelCell({
   item,
   small,
   showPrice,
+  standName,
 }: {
   sheet: Sheet;
   x: number;
@@ -259,6 +272,7 @@ function LabelCell({
   item: Item;
   small: boolean;
   showPrice: boolean;
+  standName?: string;
 }) {
   const w = sheet.labelW;
   const h = sheet.labelH;
@@ -286,6 +300,7 @@ function LabelCell({
         >
           <div className="font-semibold">{item.name}</div>
           {showPrice && <div>{money(item.priceCents)}</div>}
+          {standName && <div style={{ fontSize: "0.7em" }}>{standName}</div>}
           <div style={{ fontSize: "0.75em" }}>Scan to add</div>
         </div>
       )}

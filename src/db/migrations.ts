@@ -143,4 +143,19 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
       alter table stock_counts enable row level security;
     `,
   },
+  {
+    name: "003_stand_branding",
+    sql: `
+      alter table stands add column branding jsonb not null default '{}'::jsonb;
+      alter table stands add column sign_photo bytea;
+      alter table stands add column sign_photo_type text;
+      alter table stands add column sign_photo_updated_at timestamptz;
+
+      -- Existing signs that already picked non-default colors keep those colors.
+      update stands
+         set sign = coalesce(sign, '{}'::jsonb) || '{"useOwnColors": true}'::jsonb
+       where lower(coalesce(sign->>'bg', '#ffffff')) <> '#ffffff'
+          or lower(coalesce(sign->>'fg', '#111111')) <> '#111111';
+    `,
+  },
 ];
