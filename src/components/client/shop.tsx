@@ -69,6 +69,8 @@ export function Shop({
   const retryRef = useRef<(() => void) | null>(null);
   const [canRetry, setCanRetry] = useState(false);
   const addedId = useRef<string | null>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const [barHeight, setBarHeight] = useState(0);
 
   const save = useCallback(
     (next: Cart) => {
@@ -134,6 +136,17 @@ export function Shop({
     const el = document.querySelector(`[data-id="${addedId.current}"]`);
     el?.scrollIntoView({ block: "center", behavior: "smooth" });
     addedId.current = null;
+  }, [loaded]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const el = barRef.current;
+    if (!el) return;
+    const sync = () => setBarHeight(el.getBoundingClientRect().height);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [loaded]);
 
   const change = (id: string, by: number) => {
@@ -297,7 +310,7 @@ export function Shop({
   const totalLabel = money(total);
 
   return (
-    <div className="flex flex-col gap-4 pb-44">
+    <div className="flex flex-col gap-4">
       <Button
         size="lg"
         variant="outline"
@@ -311,7 +324,14 @@ export function Shop({
           {toast}
         </p>
       )}
-      <ul className="flex flex-col gap-3" aria-label="For sale">
+      <ul
+        className="flex flex-col gap-3"
+        aria-label="For sale"
+        data-testid="for-sale"
+        style={{
+          paddingBottom: `calc(${Math.max(barHeight, 1)}px + env(safe-area-inset-bottom, 0px))`,
+        }}
+      >
         {items.map((it) => {
           const q = cart[it.id] ?? 0;
           return (
@@ -368,6 +388,8 @@ export function Shop({
 
       {loaded && (
         <div
+          ref={barRef}
+          data-testid="pay-bar"
           className="fixed inset-x-0 bottom-0 z-40 border-t bg-card p-4 shadow-lg"
           style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
         >

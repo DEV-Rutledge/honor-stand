@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { asJsonObject } from "./json";
 
 /** Branding tab is on main after PR #6. */
 export const BRANDING_STEP_ENABLED = true;
@@ -19,7 +20,7 @@ export type SetupRecord = z.infer<typeof setupRecordSchema>;
 export const EMPTY_SETUP: SetupRecord = { skipped: [] };
 
 export function parseSetup(raw: unknown): SetupRecord {
-  const parsed = setupRecordSchema.safeParse(raw ?? {});
+  const parsed = setupRecordSchema.safeParse(asJsonObject(raw ?? {}));
   return parsed.success ? parsed.data : EMPTY_SETUP;
 }
 

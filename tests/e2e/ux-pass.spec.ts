@@ -37,6 +37,8 @@ test("demo stand is public, read-only, and refuses card checkout", async ({
   await page.goto("/s/demo");
   await expect(page).toHaveURL(/\/s\/sunny-acres$/);
   await expect(page.getByRole("heading", { name: "Sunny Acres Farm Stand" })).toBeVisible();
+  await expect(page.getByText("Fresh from our farm")).toBeVisible();
+  await expect(page.locator(".band-dark")).toHaveCount(0);
   await expect(page.getByRole("status")).toContainText("Demo stand");
   await expect(page.getByText("Eggs (dozen)")).toBeVisible();
   await page.getByRole("button", { name: "Add Eggs (dozen)" }).click();
@@ -64,6 +66,21 @@ test("demo stand is public, read-only, and refuses card checkout", async ({
   const other = await buyerPage(browser, baseURL);
   await other.goto("/s/does-not-exist-stand");
   await expect(other.getByRole("heading", { name: /couldn't find that stand/i })).toBeVisible();
+});
+
+test("last stand item stays fully visible above the pay bar", async ({ page }) => {
+  await page.goto("/s/sunny-acres");
+  const list = page.getByTestId("for-sale");
+  const last = list.locator("li").last();
+  await expect(last).toContainText("Fresh flowers (bunch)");
+  await expect(page.getByTestId("pay-bar")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(last).toBeVisible();
+  const lastBox = await last.boundingBox();
+  const barBox = await page.getByTestId("pay-bar").boundingBox();
+  expect(lastBox).toBeTruthy();
+  expect(barBox).toBeTruthy();
+  expect(lastBox!.y + lastBox!.height).toBeLessThanOrEqual(barBox!.y + 0.5);
 });
 
 test("card-ready cash path uses the sheet", async ({ page, browser, baseURL }) => {

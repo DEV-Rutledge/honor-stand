@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getDb } from "@/db";
 import { HttpError, json, route } from "@/lib/server";
+import { asJsonObject } from "@/lib/json";
 import { BUYER_METHODS, paymentsSchema } from "@/lib/payments";
 import { expireOpenCheckouts } from "@/services/checkout";
 import { buyerCancel, buyerPaid, invoiceByToken } from "@/services/invoices";
@@ -25,7 +26,7 @@ export const POST = route<Ctx>(async (req, ctx) => {
       "select payments from stands where id = $1",
       [found.standId],
     );
-    await buyerPaid(db, token, b.method, paymentsSchema.parse(rows[0]?.payments ?? {}));
+    await buyerPaid(db, token, b.method, paymentsSchema.parse(asJsonObject(rows[0]?.payments ?? {})));
     await expireOpenCheckouts(db, found.invoice.id);
   }
   return { ok: true };

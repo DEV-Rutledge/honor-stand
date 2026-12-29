@@ -11,8 +11,8 @@ export default async function BrandingPage() {
     <OwnerShell standName={stand.name} slug={stand.slug} active="/manage/branding">
       <h1 className="mb-1 text-2xl font-semibold">Make this stand yours</h1>
       <p className="mb-4 text-muted-foreground">
-        Logo, colors, name and tagline show on the buyer page, receipt and printed sign. You can
-        skip this and come back any time.
+        Logo, colors, name and tagline show on the buyer page, receipt and printed sign after you
+        tap Save branding. You can skip this and come back any time.
       </p>
       <BrandingEditor
         slug={stand.slug}
