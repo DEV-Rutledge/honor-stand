@@ -240,6 +240,38 @@ The Branding tab also made this harder to see: the preview always painted the dr
 
 Do not merge, push to `main`, or deploy without Ryan's yes.
 
+## 2026-12-29 — Feedback mascot (issue #10)
+
+Draft PR against `main` after PR #12 merged at `64c5409`. **Do not merge or deploy without Ryan's yes.**
+
+Farmers tap a farm-stand mascot in the owner app (`/manage`) to send an idea, a problem, or praise. Notes are stored in Honor Stand's own Postgres. No email, no third-party form, no analytics.
+
+- Spec: GitHub issue #10
+- Art: Brand's finished idle/happy WebP+PNG at 96 and 192 px, copied to `public/mascot/`. Preview, masters, 512 px files, and Blender source were not committed.
+- Display size: 68 px on phones, 72 px on desktop. Button tap target is the image size (at least 44 px). Accessible name: "Send feedback or request a feature".
+- Migration: `006_feedback_mascot`, after `main`'s `005_demo_stand_branding`. If another open PR also adds a migration, renumber this one.
+- This branch merged `origin/main` (no rebase, no force-push).
+
+### Built
+
+1. Additive `feedback` table, owner `POST /api/manage/feedback`, cleaning, honeypot, duplicate guard, rate limits.
+2. Mascot on every signed-in owner page via `OwnerShell`. Hidden on print, `/manage/signin`, `/start`, `/`, and buyer pages. Hide on this device; Settings can show it again.
+3. Admin key in `HONOR_STAND_ADMIN_KEY` (Ryan sets it). `/admin` and `/api/admin/*` return 404 when the key is missing or shorter than 32 characters. Review list, statuses, filters, notes, delete, CSV.
+4. `PRIVACY.md`, `/privacy`, footer and sheet links. Delete-stand copy says the stand name is removed from feedback.
+
+### Decisions
+
+- Owner-only in this build. Buyer mascot (`FEEDBACK_BUYER_MASCOT`) was left out.
+- Branding and theme files were not changed. Mascot and sheet styles live in `feedback-mascot.css` so they do not depend on `/manage` theme tokens.
+- Contact is stored only with consent. Deleting a stand keeps the note and clears stand id, name, and contact.
+- Admin sessions are a signed HttpOnly cookie, 12 hours, SameSite=Strict. Changing the env var signs old sessions out.
+
+### Ryan still does
+
+1. Review the draft PR. Do not merge, push to `main`, or deploy without his yes.
+2. Create a long random admin key himself, store it in his password manager, and set `HONOR_STAND_ADMIN_KEY` on Vercel. Never paste it into the repo, an issue, or chat.
+3. After deploy (with his yes): open `/admin/feedback`, sign in, send a test note from a test stand.
+
 ## 2026-12-29 — Live "at the stand today" link
 
 PR: https://github.com/DEV-Rutledge/honor-stand/pull/15 (draft, against `main`) for GitHub issue #9. **Do not merge or deploy without Ryan's yes.**
@@ -247,8 +279,8 @@ PR: https://github.com/DEV-Rutledge/honor-stand/pull/15 (draft, against `main`) 
 Farmers can share `/s/<slug>/today`, a read-only page that lists current items, prices, optional photos, and availability. The page polls `GET /api/s/<slug>/today` every 20 seconds while the tab is visible, with CDN cache headers so many viewers share one database read. No paid realtime service, cron, or new environment variable.
 
 - Spec: GitHub issue #9
-- Built from latest `main` after branding (#6), the UX pass (#11), and the branding jsonb read fix (#12)
-- Migration: `007_live_today`. `005_demo_stand_branding` is already on `main`. `006` is left free for the mascot PR.
+- Built from latest `main` after branding (#6), the UX pass (#11), the branding jsonb read fix (#12), and the feedback mascot (#13)
+- Migration: `007_live_today`, after `main`'s `006_feedback_mascot`. Main's migrations stay numbered as they landed.
 - Branding/theme files were left alone. The live page and share card consume `stand.branding` from `parseBranding`, which now reads jsonb objects and strings.
 
 ### Built

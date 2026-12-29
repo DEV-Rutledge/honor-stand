@@ -117,11 +117,11 @@ export async function ownerOr401(): Promise<Stand> {
   return stand;
 }
 
-export async function json(req: Request): Promise<unknown> {
+export async function json(req: Request, maxChars = 100_000): Promise<unknown> {
   if (!req.headers.get("content-type")?.includes("application/json"))
     throw new HttpError(415, "Send JSON");
   const text = await req.text();
-  if (text.length > 100_000) throw new HttpError(413, "That request is too big");
+  if (text.length > maxChars) throw new HttpError(413, "That request is too big");
   return JSON.parse(text);
 }
 

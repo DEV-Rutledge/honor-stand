@@ -75,6 +75,7 @@ Stack: Next.js App Router, strict TypeScript, Tailwind, zod, Postgres (postgres.
 No accounts for buyers, no analytics, no third-party scripts on buyer pages other than the redirect to Stripe Checkout.
 A buyer who chooses "Save my card" gets a random HttpOnly cookie; only its hash is stored, mapped to a Stripe Customer
 on that stand's connected account. A stand's data (products, invoices, logo and sign photo) is stored in its database and deleted with the stand.
+Signed-in farmers can send feedback from the owner app. Those notes stay in this app's database; see [PRIVACY.md](PRIVACY.md).
 
 ---
 
