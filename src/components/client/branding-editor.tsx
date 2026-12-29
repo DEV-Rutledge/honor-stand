@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import {
   BRAND_PRESETS,
   contrastNotes,
+  DEFAULT_SAVED_BRANDING,
   resolveBrand,
   type Branding,
 } from "@/lib/branding";
@@ -31,12 +32,25 @@ export function BrandingEditor(props: Props) {
   const [tagline, setTagline] = useState(props.sign.tagline);
   const [overrideOn, setOverrideOn] = useState(Boolean(props.sign.taglineOverride));
   const [taglineOverride, setTaglineOverride] = useState(props.sign.taglineOverride);
-  const [branding, setBranding] = useState<Branding>({ ...props.branding, saved: true });
+  const [branding, setBranding] = useState<Branding>(props.branding);
   const [custom, setCustom] = useState(props.branding.preset === "custom" || !props.branding.saved);
   const [logoVersion, setLogoVersion] = useState(props.hasLogo ? 1 : 0);
   const [photoVersion, setPhotoVersion] = useState(props.hasSignPhoto ? props.photoVersion ?? "1" : "");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [comingSoon, setComingSoon] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const savedOverride = props.sign.taglineOverride;
+  const draftOverride = overrideOn ? taglineOverride : "";
+  const dirty =
+    !props.branding.saved ||
+    name !== props.name ||
+    tagline !== props.sign.tagline ||
+    draftOverride !== savedOverride ||
+    branding.preset !== props.branding.preset ||
+    branding.primary !== props.branding.primary ||
+    branding.accent !== props.branding.accent ||
+    branding.surface !== props.branding.surface;
 
   const resolved = useMemo(() => {
     const previewSign: Sign = {
@@ -67,6 +81,7 @@ export function BrandingEditor(props: Props) {
   }
 
   async function save() {
+    setSaving(true);
     const r = await call("/api/manage/branding", "PUT", {
       name,
       tagline,
@@ -75,8 +90,12 @@ export function BrandingEditor(props: Props) {
       useOwnColors: props.sign.useOwnColors,
       showPhoto: props.sign.showPhoto,
     });
+    setSaving(false);
     setMsg(r.ok ? { ok: true, text: "Branding saved." } : { ok: false, text: r.error });
-    if (r.ok) router.refresh();
+    if (r.ok) {
+      setBranding({ ...branding, saved: true, preset: custom ? "custom" : branding.preset });
+      router.refresh();
+    }
   }
 
   async function reset() {
@@ -85,6 +104,10 @@ export function BrandingEditor(props: Props) {
     const r = await call("/api/manage/branding", "POST", { action: "reset" });
     if (r.ok) {
       setPhotoVersion("");
+      setBranding(DEFAULT_SAVED_BRANDING);
+      setCustom(false);
+      setOverrideOn(false);
+      setTaglineOverride("");
       setMsg({ ok: true, text: "Reset to Honor Stand defaults." });
       router.refresh();
     } else setMsg({ ok: false, text: r.error });
@@ -301,7 +324,8 @@ export function BrandingEditor(props: Props) {
           Sign photo (optional, print only)
         </label>
         <p className="text-sm text-muted-foreground">
-          We shrink it on your phone and remove location data before upload.
+          We shrink it on your phone and remove location data before upload. The photo saves as soon
+          as you upload it. Colors, name and tagline need Save branding.
         </p>
         <input
           id="brand-photo"
@@ -336,6 +360,9 @@ export function BrandingEditor(props: Props) {
       </section>
 
       <section className="grid gap-4 md:grid-cols-2" aria-label="Live previews">
+        <p className="md:col-span-2 text-sm text-muted-foreground">
+          Preview only. The buyer page and printed sign keep the current look until you save.
+        </p>
         <div>
           <h2 className="mb-2 font-semibold">Buyer page</h2>
           <div
@@ -382,14 +409,19 @@ export function BrandingEditor(props: Props) {
         </div>
       </section>
 
+      {dirty && (
+        <p role="status" className="font-medium" data-testid="unsaved-branding">
+          Unsaved changes
+        </p>
+      )}
       {msg && (
         <p role={msg.ok ? "status" : "alert"} className={`font-medium ${msg.ok ? "" : "text-[#8a1c14]"}`}>
           {msg.text}
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <Button onClick={save} disabled={!name.trim()}>
-          Save branding
+        <Button onClick={save} disabled={!name.trim() || !dirty || saving}>
+          {saving ? "Saving…" : "Save branding"}
         </Button>
         <Button variant="outline" onClick={reset}>
           Reset to Honor Stand defaults

@@ -3,6 +3,7 @@ export const DEMO_SLUG = "sunny-acres";
 export const DEMO_ALIAS_SLUG = "demo";
 export const DEMO_STAND_ID = "8f3c1a20-7b64-4d2e-9c11-5a6b7c8d9e01";
 export const DEMO_STAND_NAME = "Sunny Acres Farm Stand";
+export const DEMO_TAGLINE = "Fresh from our farm";
 
 export const DEMO_BANNER =
   "Demo stand. Nothing here is for sale and no payment is taken.";

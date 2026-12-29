@@ -28,7 +28,7 @@ export async function setupProgress(db: Db, stand: Stand): Promise<SetupProgress
 async function saveSetup(db: Db, standId: string, setup: SetupRecord) {
   await db.query("update stands set setup = $2 where id = $1 and is_demo = false", [
     standId,
-    JSON.stringify(setup),
+    setup,
   ]);
 }
 

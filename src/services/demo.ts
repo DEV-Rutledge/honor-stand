@@ -4,13 +4,19 @@ import {
   DEMO_SLUG,
   DEMO_STAND_ID,
   DEMO_STAND_NAME,
+  DEMO_TAGLINE,
 } from "@/lib/demo";
 import { DEFAULT_SAVED_BRANDING } from "@/lib/branding";
 import { hashKey, newOwnerKey } from "@/lib/keys";
 import { EMPTY_PAYMENTS } from "@/lib/payments";
 import { defaultSign } from "@/lib/sign";
 
-/** Insert the sample stand if the slug is free. Never overwrite a farmer's stand. */
+const DEMO_SIGN = {
+  ...defaultSign(DEMO_STAND_NAME),
+  tagline: DEMO_TAGLINE,
+};
+
+/** Insert the sample stand if the slug is free. Refresh branding on the existing demo row only. */
 export async function seedDemoStand(db: Db): Promise<void> {
   const existing = await db.query<{ id: string; is_demo: boolean }>(
     "select id, is_demo from stands where slug = $1",
@@ -26,32 +32,32 @@ export async function seedDemoStand(db: Db): Promise<void> {
     const discardedKey = newOwnerKey();
     await db.query(
       `insert into stands (id, slug, name, time_zone, owner_key_hash, payments, sign, branding, is_demo, setup)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, true, '{}'::jsonb)`,
+       values ($1, $2, $3, $4, $5, $6, $7, $8, true, $9)`,
       [
         DEMO_STAND_ID,
         DEMO_SLUG,
         DEMO_STAND_NAME,
         "America/Chicago",
         hashKey(discardedKey),
-        JSON.stringify({ ...EMPTY_PAYMENTS, cash: true }),
-        JSON.stringify({
-          ...defaultSign(DEMO_STAND_NAME),
-          tagline: "Fresh from our farm",
-        }),
-        JSON.stringify(DEFAULT_SAVED_BRANDING),
+        { ...EMPTY_PAYMENTS, cash: true },
+        DEMO_SIGN,
+        DEFAULT_SAVED_BRANDING,
+        {},
       ],
     );
   } else {
     await db.query(
       `update stands
           set branding = $2,
-              sign = coalesce(sign, '{}'::jsonb) || $3::jsonb
-        where id = $1 and is_demo = true`,
-      [
-        existing[0].id,
-        JSON.stringify(DEFAULT_SAVED_BRANDING),
-        JSON.stringify({ tagline: "Fresh from our farm" }),
-      ],
+              sign = (
+                case jsonb_typeof(sign)
+                  when 'string' then coalesce((sign #>> '{}')::jsonb, '{}'::jsonb)
+                  when 'object' then sign
+                  else '{}'::jsonb
+                end
+              ) || $3::jsonb
+        where id = $1 and slug = $4 and is_demo = true`,
+      [existing[0].id, DEFAULT_SAVED_BRANDING, { tagline: DEMO_TAGLINE }, DEMO_SLUG],
     );
   }
   const standId = existing[0]?.id ?? DEMO_STAND_ID;
