@@ -19,7 +19,17 @@ const money = (c: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(c / 100);
 const MAX_QTY = 50;
 
-export function Shop({ slug, items }: { slug: string; items: ShopItem[] }) {
+export function Shop({
+  slug,
+  items,
+  cardReady = false,
+  saveCardEnabled = false,
+}: {
+  slug: string;
+  items: ShopItem[];
+  cardReady?: boolean;
+  saveCardEnabled?: boolean;
+}) {
   const router = useRouter();
   const key = `hs-cart:${slug}`;
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
@@ -29,6 +39,7 @@ export function Shop({ slug, items }: { slug: string; items: ShopItem[] }) {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saveCard, setSaveCard] = useState(false);
 
   const save = useCallback(
     (next: Cart) => {
@@ -113,12 +124,14 @@ export function Shop({ slug, items }: { slug: string; items: ShopItem[] }) {
   const total = lines.reduce((s, [id, q]) => s + byId.get(id)!.priceCents * q, 0);
   const count = lines.reduce((s, [, q]) => s + q, 0);
 
+  const cartBody = () => ({
+    lines: lines.map(([productId, qty]) => ({ productId, qty })),
+  });
+
   async function checkout() {
     setBusy(true);
     setError(null);
-    const r = await call<{ token: string }>(`/api/s/${slug}/invoices`, "POST", {
-      lines: lines.map(([productId, qty]) => ({ productId, qty })),
-    });
+    const r = await call<{ token: string }>(`/api/s/${slug}/invoices`, "POST", cartBody());
     if (!r.ok) {
       setBusy(false);
       return setError(r.error);
@@ -126,6 +139,23 @@ export function Shop({ slug, items }: { slug: string; items: ShopItem[] }) {
     save({});
     router.push(`/i/${r.data.token}`);
   }
+
+  async function payCard() {
+    setBusy(true);
+    setError(null);
+    const r = await call<{ token: string; url: string }>(`/api/s/${slug}/pay`, "POST", {
+      ...cartBody(),
+      saveCard,
+    });
+    if (!r.ok) {
+      setBusy(false);
+      return setError(r.error);
+    }
+    save({});
+    window.location.assign(r.data.url);
+  }
+
+  const offerCard = cardReady && total >= 50;
 
   return (
     <div className="flex flex-col gap-4 pb-40">
@@ -195,23 +225,46 @@ export function Shop({ slug, items }: { slug: string; items: ShopItem[] }) {
 
       {loaded && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-card p-4 shadow-lg">
-          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-            <div>
-              <p className="text-sm text-muted-foreground">
-                {count === 1 ? "1 item" : `${count} items`}
-              </p>
-              <p className="text-2xl font-semibold" data-testid="cart-total">
-                {money(total)}
-              </p>
+          <div className="mx-auto flex max-w-3xl flex-col gap-2">
+            {offerCard && saveCardEnabled && (
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-primary"
+                  checked={saveCard}
+                  onChange={(e) => setSaveCard(e.target.checked)}
+                />
+                Save my card for next time
+              </label>
+            )}
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  {count === 1 ? "1 item" : `${count} items`}
+                </p>
+                <p className="text-2xl font-semibold" data-testid="cart-total">
+                  {money(total)}
+                </p>
+              </div>
+              <Button
+                size="lg"
+                className="h-14 px-6 text-base"
+                disabled={count === 0 || busy}
+                onClick={offerCard ? payCard : checkout}
+              >
+                {busy ? "One moment…" : offerCard ? `Pay ${money(total)}` : "Check out"}
+              </Button>
             </div>
-            <Button
-              size="lg"
-              className="h-14 px-6 text-base"
-              disabled={count === 0 || busy}
-              onClick={checkout}
-            >
-              {busy ? "One moment…" : "Check out"}
-            </Button>
+            {offerCard && (
+              <Button
+                variant="outline"
+                className="h-14 w-full text-base"
+                disabled={count === 0 || busy}
+                onClick={checkout}
+              >
+                I&apos;ll pay another way
+              </Button>
+            )}
           </div>
           {error && (
             <p role="alert" className="mx-auto mt-2 max-w-3xl font-medium text-[#8a1c14]">

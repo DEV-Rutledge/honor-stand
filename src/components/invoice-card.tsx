@@ -43,7 +43,17 @@ export function InvoiceCard({
       <p className="text-sm text-muted-foreground">
         {when}
         {inv.method ? ` · ${METHOD_LABEL[inv.method]}` : " · no payment option chosen"}
+        {inv.confirmedBy === "stripe" ? " · confirmed by card" : ""}
       </p>
+      {inv.confirmedBy === "stripe" && inv.status === "received" && (
+        <p className="text-sm text-muted-foreground">
+          Card payment confirmed automatically
+          {inv.paidCents !== null && inv.paidCents !== inv.totalCents
+            ? ` (${formatCents(inv.paidCents)})`
+            : ""}
+          .
+        </p>
+      )}
       <ul className="text-sm">
         {inv.lines.map((l, i) => (
           <li key={i} className="flex justify-between gap-3">

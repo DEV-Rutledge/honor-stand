@@ -90,7 +90,7 @@ test("all text meets WCAG AA contrast (criterion 12)", async ({ page, browser, b
     for (const r of await measure(p)) all.push({ page: name, ...r });
   };
   await add("invoice (choosing cash)", buyer);
-  await buyer.getByRole("button", { name: "I put cash in the box" }).click();
+  await buyer.getByRole("button", { name: "I left cash in the box" }).click();
   await expect(buyer.getByTestId("receipt")).toBeVisible();
   await add("receipt", buyer);
   await buyer.goto(`/s/${slug}`);

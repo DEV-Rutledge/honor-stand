@@ -39,6 +39,8 @@ export interface Invoice {
   createdAt: Date;
   buyerPaidAt: Date | null;
   settledAt: Date | null;
+  confirmedBy: "stripe" | "owner" | null;
+  paidCents: number | null;
   lines: InvoiceLine[];
 }
 
@@ -52,6 +54,8 @@ type Row = {
   created_at: Date | string;
   buyer_paid_at: Date | string | null;
   settled_at: Date | string | null;
+  confirmed_by: "stripe" | "owner" | null;
+  paid_cents: number | null;
 };
 type LineRow = {
   invoice_id: string;
@@ -62,7 +66,7 @@ type LineRow = {
 };
 
 const COLS =
-  "id, number, token, status, method, total_cents, created_at, buyer_paid_at, settled_at";
+  "id, number, token, status, method, total_cents, created_at, buyer_paid_at, settled_at, confirmed_by, paid_cents";
 const date = (v: Date | string | null) => (v === null ? null : new Date(v));
 
 async function withLines(db: Db, standId: string, rows: Row[]): Promise<Invoice[]> {
@@ -82,6 +86,8 @@ async function withLines(db: Db, standId: string, rows: Row[]): Promise<Invoice[
     createdAt: new Date(r.created_at),
     buyerPaidAt: date(r.buyer_paid_at),
     settledAt: date(r.settled_at),
+    confirmedBy: r.confirmed_by,
+    paidCents: r.paid_cents,
     lines: lines
       .filter((l) => l.invoice_id === r.id)
       .map((l) => ({ productId: l.product_id, name: l.name, unitCents: l.unit_cents, qty: l.qty })),
@@ -175,7 +181,7 @@ export async function buyerPaid(
   method: Method,
   payments: Payments,
 ): Promise<void> {
-  if (!enabledMethods(payments).includes(method))
+  if (method === "card" || !(enabledMethods(payments) as readonly string[]).includes(method))
     throw new Error("That payment option isn't available here");
   const rows = await db.query(
     `update invoices set status = 'buyer_paid', method = $2, buyer_paid_at = now()
@@ -218,6 +224,8 @@ export async function ownerSetStatus(
   if (method !== undefined && !METHODS.includes(method)) throw new Error("Unknown payment method");
   const rows = await db.query(
     `update invoices set status = $3, method = coalesce($4, method),
+       confirmed_by = case when $3 = 'received' then 'owner' when $3 = 'buyer_paid' then null else confirmed_by end,
+       paid_cents = case when $3 = 'received' then coalesce(paid_cents, total_cents) when $3 = 'buyer_paid' then null else paid_cents end,
        settled_at = case when $3 = 'buyer_paid' then null else now() end
      where id = $1 and stand_id = $2 and status <> 'cancelled' returning id`,
     [invoiceId, standId, status, method ?? null],

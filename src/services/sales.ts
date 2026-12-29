@@ -32,7 +32,7 @@ export function summarize(invoices: Invoice[]): DaySummary {
     if (!counts(inv.status)) continue;
     sum.invoices++;
     sum.checkedOutCents += inv.totalCents;
-    if (inv.status === "received") sum.receivedCents += inv.totalCents;
+    if (inv.status === "received") sum.receivedCents += inv.paidCents ?? inv.totalCents;
     else if (inv.status === "not_received") sum.notReceivedCents += inv.totalCents;
     else sum.awaitingCents += inv.totalCents;
     byMethod[inv.method ?? "none"] += inv.totalCents;
@@ -80,6 +80,8 @@ export function salesCsv(invoices: Invoice[], timeZone: string): string {
       "unit_price",
       "line_total",
       "invoice_total",
+      "confirmed_by",
+      "paid_amount",
     ]),
   ];
   for (const inv of invoices) {
@@ -96,6 +98,8 @@ export function salesCsv(invoices: Invoice[], timeZone: string): string {
           dollars(l.unitCents),
           dollars(l.unitCents * l.qty),
           dollars(inv.totalCents),
+          inv.confirmedBy ?? "",
+          inv.paidCents === null ? "" : dollars(inv.paidCents),
         ]),
       );
     }
