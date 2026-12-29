@@ -26,8 +26,8 @@ Square or cash. Every checkout is a numbered invoice, so owners always know what
 
 ## What it doesn't do (yet)
 
-Refunds inside Honor Stand (refund in your own Stripe Dashboard), Venmo/Cash App/PayPal APIs, email or SMS receipts,
-buyer accounts with passwords, and offline checkout.
+Venmo/Cash App/PayPal APIs, email or SMS receipts, buyer accounts with passwords, and offline checkout.
+Preorders stay off unless `PREORDERS_ENABLED` is set and a stand is unlocked by hand.
 
 ## Run your own copy
 
@@ -52,7 +52,7 @@ Use test-mode keys only. Never put live keys in the repo or in chat.
 3. After merge, add a Connect webhook for **Connected accounts** at
    `https://honorstand.rutledgelogic.com/api/stripe/webhook` with:
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`,
-   `account.updated`, `account.application.deauthorized`.
+   `account.updated`, `account.application.deauthorized`, and `charge.refunded` if preorders are on.
 4. Onboarding uses Stripe Account Links (return to `/manage/payments`, refresh at `/api/manage/stripe/refresh`).
    There is no OAuth redirect URI to register.
 5. Connect a test connected account from `/manage/payments`, then pay with a Stripe test card.

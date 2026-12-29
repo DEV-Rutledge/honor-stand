@@ -124,6 +124,9 @@ export function mockStripePort(): StripePort {
         s.paymentStatus = "unpaid";
       }
     },
+    async createRefund(_accountId, paymentIntentId) {
+      return { id: `re_mock_${paymentIntentId.slice(-8)}` };
+    },
     constructEvent(): StripeEventLike {
       throw new Error("Mock webhook events are verified with the real HMAC helper");
     },

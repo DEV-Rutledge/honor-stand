@@ -28,6 +28,7 @@ export default defineConfig({
       E2E: "1",
       STRIPE_MOCK: "1",
       STRIPE_WEBHOOK_SECRET: "whsec_e2e_mock_honor_stand",
+      PREORDERS_ENABLED: "1",
     },
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,

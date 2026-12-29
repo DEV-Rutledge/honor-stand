@@ -26,6 +26,8 @@ export interface Stand {
   setup: SetupRecord;
   hasSignPhoto: boolean;
   signPhotoUpdatedAt: string | null;
+  preordersEnabled: boolean;
+  preorderCancelNote: string;
 }
 
 type Row = {
@@ -41,10 +43,12 @@ type Row = {
   setup: unknown;
   has_sign_photo: boolean;
   sign_photo_updated_at: Date | string | null;
+  preorders_enabled: boolean;
+  preorder_cancel_note: string;
 };
 
 const COLS =
-  "id, slug, name, time_zone, payments, sign, branding, logo is not null as has_logo, is_demo, setup, sign_photo is not null as has_sign_photo, sign_photo_updated_at";
+  "id, slug, name, time_zone, payments, sign, branding, logo is not null as has_logo, is_demo, setup, sign_photo is not null as has_sign_photo, sign_photo_updated_at, preorders_enabled, preorder_cancel_note";
 
 function toStand(r: Row): Stand {
   const p = paymentsSchema.safeParse(asJsonObject(r.payments));
@@ -63,6 +67,8 @@ function toStand(r: Row): Stand {
     setup: parseSetup(r.setup),
     hasSignPhoto: r.has_sign_photo,
     signPhotoUpdatedAt: photoAt ? new Date(photoAt).toISOString() : null,
+    preordersEnabled: !!r.preorders_enabled,
+    preorderCancelNote: r.preorder_cancel_note ?? "",
   };
 }
 
@@ -273,4 +279,19 @@ export async function rotateOwnerKey(db: Db, standId: string): Promise<string> {
 
 export async function deleteStand(db: Db, standId: string) {
   await db.query("delete from stands where id = $1", [standId]);
+}
+
+/** Hand unlock until billing exists. Demo stands stay off. */
+export async function setPreordersEnabled(db: Db, standId: string, enabled: boolean) {
+  await db.query(
+    "update stands set preorders_enabled = $2 where id = $1 and is_demo = false",
+    [standId, enabled],
+  );
+}
+
+export async function setPreorderCancelNote(db: Db, standId: string, note: string) {
+  await db.query("update stands set preorder_cancel_note = $2 where id = $1", [
+    standId,
+    note.trim().slice(0, 280),
+  ]);
 }

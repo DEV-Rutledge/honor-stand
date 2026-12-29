@@ -5,6 +5,7 @@ import { StripeBrandingNote } from "@/components/client/stripe-branding-note";
 import { StripeConnect } from "@/components/client/stripe-connect";
 import { getDb } from "@/db";
 import { PAY_DEFAULTS } from "@/lib/pay-defaults";
+import { preordersOwnerTabVisible } from "@/lib/preorder-flag";
 import { requireStand } from "@/lib/server";
 import {
   isOwnerStripeSetupError,
@@ -42,7 +43,12 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/manage/
     status = await stripeStatus(db, stand.id);
   }
   return (
-    <OwnerShell standName={stand.name} slug={stand.slug} active="/manage/payments">
+    <OwnerShell
+      standName={stand.name}
+      slug={stand.slug}
+      active="/manage/payments"
+      showPreorders={preordersOwnerTabVisible()}
+    >
       <h1 className="mb-1 text-2xl font-semibold">How buyers pay you</h1>
       <p className="mb-4 text-muted-foreground">
         Money goes straight to your own accounts. Honor Stand never touches it and charges nothing.

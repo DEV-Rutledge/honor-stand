@@ -7,7 +7,9 @@ import { resolveBrand } from "@/lib/branding";
 import { DEMO_ALIAS_SLUG, DEMO_BANNER, DEMO_SLUG } from "@/lib/demo";
 import { PAY_DEFAULTS } from "@/lib/pay-defaults";
 import { enabledMethods, METHOD_LABEL, NEEDS_MANUAL_NOTE } from "@/lib/payments";
+import { preordersLiveForStand } from "@/lib/preorder-flag";
 import { cleanupDemoInvoices } from "@/services/demo";
+import { publicCatalog, reservedForProduct } from "@/services/preorders";
 import { isSoldOut, listProducts } from "@/services/products";
 import { cardReady, getStandStripe } from "@/services/stand-stripe";
 import { standBySlug } from "@/services/stands";
@@ -35,13 +37,22 @@ export default async function StandPage({ params }: PageProps<"/s/[slug]">) {
   if (stand.isDemo) await cleanupDemoInvoices(db, stand.id);
   const products = await listProducts(db, stand.id);
   const cards = !stand.isDemo && cardReady(await getStandStripe(db, stand.id));
-  const items = products.map((p) => ({
-    id: p.id,
-    name: p.name,
-    priceCents: p.priceCents,
-    note: p.note,
-    soldOut: isSoldOut(p),
-  }));
+  const livePreorders = preordersLiveForStand(stand);
+  const catalog = livePreorders ? await publicCatalog(db, stand) : [];
+  const items = [];
+  for (const p of products) {
+    let stock = p.stock;
+    if (livePreorders && stock !== null) {
+      stock = Math.max(0, stock - (await reservedForProduct(db, stand.id, p.id)));
+    }
+    items.push({
+      id: p.id,
+      name: p.name,
+      priceCents: p.priceCents,
+      note: p.note,
+      soldOut: isSoldOut({ ...p, stock }),
+    });
+  }
   const methods = enabledMethods(stand.payments).map((m) => ({
     method: m,
     label: METHOD_LABEL[m],
@@ -75,6 +86,16 @@ export default async function StandPage({ params }: PageProps<"/s/[slug]">) {
         <div className="mb-4">
           <PaymentTrust brand={brand} />
         </div>
+        {catalog.length > 0 && (
+          <p className="mb-4">
+            <a
+              className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+              href={`/s/${stand.slug}/preorder`}
+            >
+              Preorder
+            </a>
+          </p>
+        )}
         {items.length === 0 ? (
           <p className="text-lg">This stand hasn&apos;t listed anything yet.</p>
         ) : (

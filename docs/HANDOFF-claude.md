@@ -239,3 +239,49 @@ The Branding tab also made this harder to see: the preview always painted the dr
 - E2e: saved branding appears on `/s/[slug]` and the printed sign; last demo item sits fully above the pay bar at 390px and 1280px.
 
 Do not merge, push to `main`, or deploy without Ryan's yes.
+
+## 2026-12-29 — Preorders and pickup holds
+
+Draft PR against latest `main` (`64c5409`, includes PR #12). **Do not merge or deploy without Ryan's yes.**
+
+Issue #8. Built behind flags, off by default. No billing or subscription code. No paid-tier price in UI copy.
+
+### Flags
+
+- `PREORDERS_ENABLED` is the deployment kill-switch. Unset means the app behaves as before: no Preorders tab, no buyer links, preorder routes 404.
+- `stands.preorders_enabled` is the per-stand unlock. Until billing exists, Ryan (or a script he runs) sets it. There is no purchase flow.
+- When the kill-switch is on and a stand is not unlocked, the farmer sees a Preorders tab with a coming-soon note and no prices. Buyers see nothing.
+- Demo stand `sunny-acres` stays read-only. Card checkout stays refused. Preorders stay closed.
+
+Unlock a stand by hand:
+
+```sql
+update stands set preorders_enabled = true where slug = 'the-stand-slug' and is_demo = false;
+```
+
+### What was built
+
+1. Migration `009_preorders`. Numbers `006`–`008` are left free for open draft PRs #13 (mascot, `006`), #15 (live today, `007`), and a spare. PR #14 has no migration.
+2. Owner Preorders tab: items (fixed or deposit), pickup windows, cancellation note, pickup list, scan or type a code, no-show, refund, CSV.
+3. Buyer `/s/<slug>/preorder` and private `/p/<token>` with pickup code and QR.
+4. Holds with row locks. Unpaid holds expire with Checkout (30 minutes) plus lazy cleanup.
+5. Pay-ahead uses existing Connect Standard direct charges on the farmer's account. Application fee is 0. Test mode only. Reuses Checkout, webhook, and PR #4 owner/buyer Stripe error copy. Buyers have no cash/Venmo preorder path; the farmer can still hand-enter an off-platform order.
+6. Daily tally gets a separate Preorders block. Stand Expected/Shortfall stay unchanged.
+
+### Money and copy
+
+- Buyer money goes to the farmer's Stripe account. Rutledge never holds funds.
+- Billing, when Ryan names a price, will be a flat monthly fee paid by the farmer. This build does not implement that.
+- Product copy never states a paid-tier price.
+
+### Tests
+
+- Unit: flag off/on, last-unit hold, Checkout params, webhook confirm/expire/paid-after-release, deposit amount, pickup refusal, CSV formula protection, shared stock.
+- E2e (Playwright sets `PREORDERS_ENABLED=1`): locked stand hides buyer preorders; unlocked stand can reserve, pay mock Checkout, and show the pickup list. Demo stays closed.
+
+### Ryan still does
+
+1. Review the draft. Do not merge, push to `main`, or deploy without his yes.
+2. Leave `PREORDERS_ENABLED` unset on Vercel until he wants the feature visible.
+3. After merge, add `charge.refunded` to the Connect webhook if preorders will be turned on.
+4. Unlock test stands himself. Do not set a price in the product.

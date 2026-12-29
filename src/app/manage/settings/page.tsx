@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { OwnerShell } from "@/components/chrome";
 import { DeleteStand, KeyAndSession, StandForm } from "@/components/client/settings-forms";
+import { preordersOwnerTabVisible } from "@/lib/preorder-flag";
 import { requireStand } from "@/lib/server";
 
 export const metadata: Metadata = { title: "Settings · Honor Stand", robots: { index: false } };
@@ -8,7 +9,12 @@ export const metadata: Metadata = { title: "Settings · Honor Stand", robots: { 
 export default async function SettingsPage() {
   const stand = await requireStand();
   return (
-    <OwnerShell standName={stand.name} slug={stand.slug} active="/manage/settings">
+    <OwnerShell
+      standName={stand.name}
+      slug={stand.slug}
+      active="/manage/settings"
+      showPreorders={preordersOwnerTabVisible()}
+    >
       <h1 className="mb-4 text-2xl font-semibold">Settings</h1>
       <div className="flex flex-col gap-4">
         <StandForm name={stand.name} timeZone={stand.timeZone} />
