@@ -26,17 +26,17 @@ test("owner sets up, buyer scans and pays, owner checks it off (criteria 1, 3, 4
   const eggs = await productId(buyer, "Eggs (dozen)");
   const honey = await productId(buyer, "Honey");
   await buyer.goto(`/s/${slug}?i=${eggs}`);
-  await expect(buyer.getByRole("status")).toHaveText("Added Eggs (dozen)");
+  await expect(buyer.getByRole("status")).toHaveText("Added Eggs (dozen) to your cart");
   await buyer.goto(`/s/${slug}?i=${honey}`);
   await buyer.goto(`/s/${slug}?i=${eggs}`);
   await expect(buyer).toHaveURL(new RegExp(`/s/${slug}$`));
   await expect(buyer.getByTestId("cart-total")).toHaveText("$24.00");
   await expectNoSidewaysScroll(buyer);
 
-  await buyer.getByRole("button", { name: "Check out" }).click();
-  await expect(buyer.getByTestId("invoice-number")).toHaveText("Invoice #1");
-  await expect(buyer.getByTestId("invoice-total")).toHaveText("$24.00");
+  await buyer.getByRole("button", { name: "Pay $24.00" }).click();
+  await expect(buyer.getByRole("dialog", { name: "How do you want to pay?" })).toBeVisible();
   const venmo = buyer.getByRole("link", { name: "Pay $24.00 with Venmo" });
+  await expect(venmo).toBeVisible();
   const href = new URL((await venmo.getAttribute("href"))!);
   expect(href.origin + href.pathname).toBe("https://venmo.com/u/sunny-acres");
   expect(href.searchParams.get("amount")).toBe("24.00");
@@ -46,6 +46,7 @@ test("owner sets up, buyer scans and pays, owner checks it off (criteria 1, 3, 4
   await expect(buyer.getByRole("region", { name: "Finish paying" })).toContainText("#1");
   await buyer.getByRole("button", { name: "I left cash in the box" }).click();
   await expect(buyer.getByTestId("receipt")).toContainText("Invoice #1 · $24.00 · Cash");
+  await expect(buyer.getByTestId("receipt")).toContainText("You're all done. Enjoy!");
   await expectNoSidewaysScroll(buyer);
 
   // Owner: needs checking → Received; the day's log shows the items.
@@ -78,7 +79,8 @@ test("price changes are live and past invoices keep their price (criterion 2)", 
   const buyer = await buyerPage(browser, baseURL);
   await buyer.goto(`/s/${slug}`);
   await buyer.getByRole("button", { name: "Add Jam" }).click();
-  await buyer.getByRole("button", { name: "Check out" }).click();
+  await buyer.getByRole("button", { name: "Pay $7.00" }).click();
+  await buyer.getByRole("button", { name: "I left cash in the box" }).click();
   await expect(buyer.getByTestId("invoice-total")).toHaveText("$7.00");
   const invoiceUrl = buyer.url();
 
@@ -103,15 +105,16 @@ test("stock drops at checkout, shows sold out, and comes back on cancel (criteri
   const buyer = await buyerPage(browser, baseURL);
   await buyer.goto(`/s/${slug}`);
   await buyer.getByRole("button", { name: "Add Pie" }).click();
-  await buyer.getByRole("button", { name: "Check out" }).click();
-  await expect(buyer.getByTestId("invoice-number")).toBeVisible();
-  const invoiceUrl = buyer.url();
-  await buyer.goto(`/s/${slug}`);
+  await buyer.getByRole("button", { name: "Pay $15.00" }).click();
+  await expect(buyer.getByRole("button", { name: "I left cash in the box" })).toBeVisible();
+  await buyer.getByRole("button", { name: "Close" }).click();
+  await buyer.reload();
   await expect(buyer.locator("ul[aria-label='For sale']")).toContainText("Marked sold out");
-  await buyer.goto(invoiceUrl);
+  await buyer.getByRole("button", { name: "Pay $15.00" }).click();
+  await expect(buyer.getByRole("button", { name: /I changed my mind/ })).toBeVisible();
   await buyer.getByRole("button", { name: /I changed my mind/ }).click();
-  await expect(buyer.getByText("This order was cancelled.")).toBeVisible();
-  await buyer.goto(`/s/${slug}`);
+  await expect(buyer.getByRole("dialog")).toHaveCount(0);
+  await buyer.reload();
   await expect(buyer.locator("ul[aria-label='For sale']")).not.toContainText("Marked sold out");
 });
 

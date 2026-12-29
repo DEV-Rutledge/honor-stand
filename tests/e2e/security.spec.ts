@@ -61,6 +61,7 @@ test("buyers can't set prices or reach invoices without the link", async ({
   await buyer.goto(`/i/${token}`);
   await expect(buyer.getByTestId("invoice-total")).toHaveText("$12.00");
   expect((await buyer.goto(`/i/${"A".repeat(32)}`))?.status()).toBe(404);
+  await expect(buyer.getByRole("heading", { name: /couldn't find that stand/i })).toBeVisible();
 });
 
 test("payment hosts outside the allowed list are refused (criterion 11)", async ({ page }) => {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getDb } from "@/db";
 import { buyerCookie, HttpError, json, requestOrigin, route, setBuyerCookie } from "@/lib/server";
+import { DEMO_CARD_REFUSED } from "@/lib/demo";
 import { startCheckout } from "@/services/checkout";
 import { invoiceByToken } from "@/services/invoices";
 import { standBySlug } from "@/services/stands";
@@ -17,6 +18,7 @@ export const POST = route<Ctx>(async (req, ctx) => {
   ]);
   const stand = standRows[0] ? await standBySlug(db, standRows[0].slug) : null;
   if (!stand) throw new HttpError(404, "This stand doesn't exist anymore");
+  if (stand.isDemo) throw new HttpError(403, DEMO_CARD_REFUSED);
   const b = z.object({ saveCard: z.boolean().optional() }).parse(await json(req));
   try {
     const result = await startCheckout(db, stand, found.invoice, await requestOrigin(), {

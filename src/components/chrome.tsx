@@ -56,7 +56,7 @@ export function OwnerShell({
 }: {
   standName: string;
   slug: string;
-  active: (typeof TABS)[number]["href"];
+  active: (typeof TABS)[number]["href"] | "/manage/setup";
   children: React.ReactNode;
 }) {
   return (

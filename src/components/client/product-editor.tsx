@@ -25,9 +25,17 @@ function parsePrice(s: string): number | null {
   return Number(w || "0") * 100 + Number(f.padEnd(2, "0") || "0");
 }
 
-function ProductForm({ product, onDone }: { product?: ProductView; onDone?: () => void }) {
+function ProductForm({
+  product,
+  onDone,
+  nameHint,
+}: {
+  product?: ProductView;
+  onDone?: () => void;
+  nameHint?: string;
+}) {
   const router = useRouter();
-  const [name, setName] = useState(product?.name ?? "");
+  const [name, setName] = useState(product?.name ?? nameHint ?? "");
   const [price, setPrice] = useState(product ? toPriceText(product.priceCents) : "");
   const [note, setNote] = useState(product?.note ?? "");
   const [track, setTrack] = useState(product ? product.stock !== null : false);
@@ -167,7 +175,13 @@ function ProductForm({ product, onDone }: { product?: ProductView; onDone?: () =
   );
 }
 
-export function ProductList({ products }: { products: ProductView[] }) {
+export function ProductList({
+  products,
+  nameHint,
+}: {
+  products: ProductView[];
+  nameHint?: string;
+}) {
   const router = useRouter();
   const [editing, setEditing] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
@@ -183,7 +197,7 @@ export function ProductList({ products }: { products: ProductView[] }) {
     <div className="flex flex-col gap-4">
       {active.length === 0 && (
         <p className="text-muted-foreground">
-          Add the first thing you sell. You can change prices any time.
+          Nothing listed yet. Add the first thing you sell.
         </p>
       )}
       <ul className="flex flex-col gap-3" aria-label="Products">
@@ -242,7 +256,7 @@ export function ProductList({ products }: { products: ProductView[] }) {
         <h2 id="add" className="mb-3 text-lg font-semibold">
           Add a product
         </h2>
-        <ProductForm />
+        <ProductForm key={nameHint ?? "new"} nameHint={nameHint} />
       </section>
       {hidden.length > 0 && (
         <div>

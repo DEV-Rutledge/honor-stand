@@ -143,4 +143,11 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
       alter table stock_counts enable row level security;
     `,
   },
+  {
+    name: "004_ux_pass",
+    sql: `
+      alter table stands add column is_demo boolean not null default false;
+      alter table stands add column setup jsonb not null default '{}'::jsonb;
+    `,
+  },
 ];

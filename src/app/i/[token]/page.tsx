@@ -14,9 +14,11 @@ import {
   paymentNote,
   paymentsSchema,
 } from "@/lib/payments";
+import { DEMO_RECEIPT } from "@/lib/demo";
 import { canOfferCard, confirmFromReturn } from "@/services/checkout";
 import { invoiceByToken } from "@/services/invoices";
 import { cardReady, getStandStripe } from "@/services/stand-stripe";
+import { standBySlug } from "@/services/stands";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your invoice · Honor Stand", robots: { index: false } };
@@ -33,16 +35,15 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
   const found = await invoiceByToken(db, token);
   if (!found) notFound();
   const { invoice: inv } = found;
-  const [stand] = await db.query<{
-    name: string;
-    slug: string;
-    time_zone: string;
-    payments: unknown;
-  }>("select name, slug, time_zone, payments from stands where id = $1", [found.standId]);
+  const [standRow] = await db.query<{ slug: string }>("select slug from stands where id = $1", [
+    found.standId,
+  ]);
+  const stand = standRow ? await standBySlug(db, standRow.slug) : null;
   if (!stand) notFound();
   const payments = paymentsSchema
     .catch({ venmo: "", cashapp: "", paypal: "", square: "", cash: true })
     .parse(stand.payments);
+  const demo = stand.isDemo;
   const note = paymentNote(inv.number, inv.lines);
   const total = formatCents(inv.totalCents);
   const options: PayOption[] = enabledMethods(payments).map((m) => ({
@@ -51,12 +52,11 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
     link: paymentLink(m, payments, inv.totalCents, note),
     manualNote: NEEDS_MANUAL_NOTE[m],
   }));
-  const offerCard = canOfferCard(
-    inv.totalCents,
-    cardReady(await getStandStripe(db, found.standId)),
-  );
+  const offerCard =
+    !demo &&
+    canOfferCard(inv.totalCents, cardReady(await getStandStripe(db, found.standId)));
   const when = new Intl.DateTimeFormat("en-US", {
-    timeZone: stand.time_zone,
+    timeZone: stand.timeZone,
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -76,6 +76,11 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
       </header>
       <div className="prism-rule" />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-5 py-5">
+        {demo && (
+          <p role="status" className="rounded-lg border-2 border-primary bg-lavender px-4 py-3 font-medium">
+            Demo stand. Nothing here is for sale and no payment is taken.
+          </p>
+        )}
         <section aria-label="Items" className="rounded-lg border bg-card p-4">
           <ul className="flex flex-col gap-1">
             {inv.lines.map((l, i) => (
@@ -108,7 +113,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
               total={total}
               options={options}
               cardPay={offerCard}
-              saveCardEnabled={PAY_DEFAULTS.saveCardEnabled}
+              saveCardEnabled={PAY_DEFAULTS.saveCardEnabled && !demo}
             />
           ) : (
             <p>This stand hasn&apos;t set up payment options yet. Please leave cash if you can.</p>
@@ -135,6 +140,8 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
             data-testid="receipt"
           >
             <p className="text-2xl font-semibold">Thank you!</p>
+            <p className="mt-1 text-lg font-medium">You&apos;re all done. Enjoy!</p>
+            {demo && <p className="mt-1 text-lg font-medium">{DEMO_RECEIPT}</p>}
             <p className="mt-1 text-lg">
               Invoice #{inv.number} · {total}
               {inv.method
@@ -156,6 +163,14 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
             )}
             <p className="mt-2 text-sm text-muted-foreground">
               Keep this page or take a screenshot as your receipt.
+            </p>
+            <p className="mt-4">
+              <Link
+                className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                href={`/s/${stand.slug}`}
+              >
+                Back to the stand
+              </Link>
             </p>
           </section>
         )}

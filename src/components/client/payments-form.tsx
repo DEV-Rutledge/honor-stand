@@ -16,7 +16,14 @@ const TEST: Record<"venmo" | "cashapp" | "paypal", (h: string) => string> = {
     `https://paypal.me/${encodeURIComponent(h.replace(/^(https?:\/\/)?(www\.)?paypal\.me\//i, ""))}/1.00USD`,
 };
 
-export function PaymentsForm({ initial }: { initial: Payments }) {
+export function PaymentsForm({
+  initial,
+  compact = false,
+}: {
+  initial: Payments;
+  compact?: boolean;
+}) {
+  const [more, setMore] = useState(!compact);
   const router = useRouter();
   const [p, setP] = useState(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -66,35 +73,44 @@ export function PaymentsForm({ initial }: { initial: Payments }) {
         "@sunny-acres",
         "Buyers' Venmo opens with the total and the invoice number filled in. Use a business profile for the lowest fee.",
       )}
-      {field(
-        "cashapp",
-        "Cash App $Cashtag",
-        "$SunnyAcres",
-        "Cash App opens with the total filled in; buyers add the invoice number to the note.",
+      {compact && !more && (
+        <Button type="button" variant="outline" className="self-start" onClick={() => setMore(true)}>
+          More options
+        </Button>
       )}
-      {field(
-        "paypal",
-        "PayPal.Me name",
-        "sunnyacres",
-        "PayPal opens with the total filled in; buyers add the invoice number to the note.",
+      {more && (
+        <>
+          {field(
+            "cashapp",
+            "Cash App $Cashtag",
+            "$SunnyAcres",
+            "Cash App opens with the total filled in; buyers add the invoice number to the note.",
+          )}
+          {field(
+            "paypal",
+            "PayPal.Me name",
+            "sunnyacres",
+            "PayPal opens with the total filled in; buyers add the invoice number to the note.",
+          )}
+          <div className={card}>
+            <label className={label} htmlFor="square">
+              Square payment link (card payments)
+            </label>
+            <input
+              id="square"
+              className={input}
+              value={p.square}
+              onChange={(e) => setP({ ...p, square: e.target.value })}
+              placeholder="https://square.link/u/…"
+              autoComplete="off"
+            />
+            <p className="mt-1 text-sm text-muted-foreground">
+              In Square, create a payment link with &quot;Collect a payment&quot; and turn on
+              &quot;Allow buyer to enter amount&quot;. Honor Stand shows buyers the total to enter.
+            </p>
+          </div>
+        </>
       )}
-      <div className={card}>
-        <label className={label} htmlFor="square">
-          Square payment link (card payments)
-        </label>
-        <input
-          id="square"
-          className={input}
-          value={p.square}
-          onChange={(e) => setP({ ...p, square: e.target.value })}
-          placeholder="https://square.link/u/…"
-          autoComplete="off"
-        />
-        <p className="mt-1 text-sm text-muted-foreground">
-          In Square, create a payment link with &quot;Collect a payment&quot; and turn on
-          &quot;Allow buyer to enter amount&quot;. Honor Stand shows buyers the total to enter.
-        </p>
-      </div>
       <label className={`${card} flex min-h-11 items-center gap-3`}>
         <input
           type="checkbox"

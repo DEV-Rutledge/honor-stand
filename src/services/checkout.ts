@@ -2,6 +2,7 @@ import type { Db } from "@/db";
 import { hashKey, newId } from "@/lib/keys";
 import { CARD_MINIMUM_CENTS, PAY_DEFAULTS } from "@/lib/pay-defaults";
 import { getStripe, stripeConfigured } from "@/lib/stripe";
+import { DEMO_CARD_REFUSED } from "@/lib/demo";
 import { createInvoice, invoiceByToken, type Invoice } from "./invoices";
 import { allow } from "./rate-limit";
 import { cardReady, getStandStripe } from "./stand-stripe";
@@ -145,6 +146,7 @@ export async function startCheckout(
   origin: string,
   opts: { saveCard: boolean; buyerKey: string | null },
 ): Promise<{ url: string; token: string; buyerKey?: string }> {
+  if (stand.isDemo) throw new Error(DEMO_CARD_REFUSED);
   const ready = cardReady(await getStandStripe(db, stand.id));
   if (!canOfferCard(invoice.totalCents, ready)) {
     throw new Error("Card payment isn't available for this total");
@@ -228,6 +230,7 @@ export async function payCart(
   origin: string,
   opts: { saveCard: boolean; buyerKey: string | null },
 ) {
+  if (stand.isDemo) throw new Error(DEMO_CARD_REFUSED);
   const invoice = await createInvoice(db, stand, cart);
   try {
     return await startCheckout(db, stand, invoice, origin, opts);
