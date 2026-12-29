@@ -254,7 +254,9 @@ export async function getSignPhoto(
     sign_photo: Uint8Array | null;
     sign_photo_type: string | null;
     sign_photo_updated_at: Date | string | null;
-  }>("select sign_photo, sign_photo_type, sign_photo_updated_at from stands where slug = $1", [slug]);
+  }>("select sign_photo, sign_photo_type, sign_photo_updated_at from stands where slug = $1", [
+    slug,
+  ]);
   const r = rows[0];
   if (!r?.sign_photo || !r.sign_photo_type) return null;
   return {
@@ -272,5 +274,7 @@ export async function rotateOwnerKey(db: Db, standId: string): Promise<string> {
 }
 
 export async function deleteStand(db: Db, standId: string) {
+  const { anonymizeStandFeedback } = await import("./feedback");
+  await anonymizeStandFeedback(db, standId);
   await db.query("delete from stands where id = $1", [standId]);
 }

@@ -106,8 +106,8 @@ export function DeleteStand({ name }: { name: string }) {
     <div className={`${card} flex flex-col gap-3 border-[#8a1c14]`}>
       <h2 className="text-lg font-semibold">Delete this stand</h2>
       <p className="text-sm">
-        Deletes every product, invoice and your logo. Printed labels stop working. Export your sales
-        first if you need them.
+        Deletes every product, invoice and your logo, and removes your stand&apos;s name from any
+        feedback you sent. Printed labels stop working. Export your sales first if you need them.
       </p>
       <label className={label} htmlFor="del">
         Type <strong>{name}</strong> to confirm

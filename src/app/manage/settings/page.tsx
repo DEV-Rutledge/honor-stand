@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { OwnerShell } from "@/components/chrome";
+import { MascotVisibility } from "@/components/client/mascot-visibility";
 import { DeleteStand, KeyAndSession, StandForm } from "@/components/client/settings-forms";
 import { requireStand } from "@/lib/server";
 
@@ -12,6 +13,7 @@ export default async function SettingsPage() {
       <h1 className="mb-4 text-2xl font-semibold">Settings</h1>
       <div className="flex flex-col gap-4">
         <StandForm name={stand.name} timeZone={stand.timeZone} />
+        <MascotVisibility />
         <KeyAndSession standName={stand.name} />
         <DeleteStand name={stand.name} />
       </div>

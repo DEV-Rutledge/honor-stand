@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FeedbackMascot } from "@/components/client/feedback-mascot";
 import { BRAND_DEFAULTS } from "@/lib/brand-defaults";
 
 const farmOwner = !BRAND_DEFAULTS.ownerAppKeepsCurrentLook;
@@ -39,23 +40,35 @@ export function OwnerSigninHeader({ children }: { children?: React.ReactNode }) 
   );
 }
 
+function FooterLinks() {
+  return (
+    <>
+      Free and open source. Built by Ryan at{" "}
+      <a className="underline underline-offset-4" href="https://rutledgelogic.com">
+        Rutledge Logic
+      </a>
+      .{" "}
+      <a
+        className="underline underline-offset-4"
+        href="https://github.com/DEV-Rutledge/honor-stand"
+      >
+        Source on GitHub
+      </a>
+      .{" "}
+      <Link className="underline underline-offset-4" href="/privacy">
+        Privacy
+      </Link>
+      .
+    </>
+  );
+}
+
 export function Footer({ tone = "prism" }: { tone?: "prism" | "farm" }) {
   if (tone === "farm") {
     return (
       <footer className="owner-footer mt-auto px-5 py-8 print:hidden">
         <div className="mx-auto max-w-3xl text-sm">
-          Free and open source. Built by Ryan at{" "}
-          <a className="underline underline-offset-4" href="https://rutledgelogic.com">
-            Rutledge Logic
-          </a>
-          .{" "}
-          <a
-            className="underline underline-offset-4"
-            href="https://github.com/DEV-Rutledge/honor-stand"
-          >
-            Source on GitHub
-          </a>
-          .
+          <FooterLinks />
         </div>
       </footer>
     );
@@ -63,18 +76,7 @@ export function Footer({ tone = "prism" }: { tone?: "prism" | "farm" }) {
   return (
     <footer className="band-dark mt-auto px-5 py-8 print:hidden">
       <div className="mx-auto max-w-3xl text-sm text-muted-foreground">
-        Free and open source. Built by Ryan at{" "}
-        <a className="underline underline-offset-4" href="https://rutledgelogic.com">
-          Rutledge Logic
-        </a>
-        .{" "}
-        <a
-          className="underline underline-offset-4"
-          href="https://github.com/DEV-Rutledge/honor-stand"
-        >
-          Source on GitHub
-        </a>
-        .
+        <FooterLinks />
       </div>
     </footer>
   );
@@ -160,8 +162,16 @@ export function OwnerShell({
           </ul>
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-6 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
+        {children}
+      </main>
+      <FeedbackMascot />
       <Footer tone={farmOwner ? "farm" : "prism"} />
+      <div
+        className="print:hidden"
+        style={{ height: "calc(5.5rem + env(safe-area-inset-bottom))" }}
+        aria-hidden
+      />
     </>
   );
 }
