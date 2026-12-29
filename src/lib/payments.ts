@@ -1,14 +1,18 @@
 import { z } from "zod";
 import { centsToAmount } from "./money";
 
-export const METHODS = ["venmo", "cashapp", "paypal", "square", "cash"] as const;
+export const METHODS = ["venmo", "cashapp", "paypal", "square", "cash", "card"] as const;
 export type Method = (typeof METHODS)[number];
+/** Methods a buyer can claim on the invoice page. Card is confirmed by Stripe, not by "I paid". */
+export const BUYER_METHODS = ["venmo", "cashapp", "paypal", "square", "cash"] as const;
+export type BuyerMethod = (typeof BUYER_METHODS)[number];
 export const METHOD_LABEL: Record<Method, string> = {
   venmo: "Venmo",
   cashapp: "Cash App",
   paypal: "PayPal",
   square: "Card (Square)",
   cash: "Cash",
+  card: "Card",
 };
 
 export const SQUARE_HOSTS = ["square.link", "checkout.square.site"];
@@ -72,8 +76,8 @@ export const EMPTY_PAYMENTS: Payments = {
   cash: true,
 };
 
-export function enabledMethods(p: Payments): Method[] {
-  return METHODS.filter((m) => (m === "cash" ? p.cash : p[m] !== ""));
+export function enabledMethods(p: Payments): BuyerMethod[] {
+  return BUYER_METHODS.filter((m) => (m === "cash" ? p.cash : p[m] !== ""));
 }
 
 /** Venmo's note: "Honor Stand #42: 2 Eggs, 1 Honey". Kept under 200 characters. */
@@ -106,6 +110,7 @@ export function paymentLink(
     case "square":
       return p.square || null;
     case "cash":
+    case "card":
       return null;
   }
 }
@@ -117,4 +122,5 @@ export const NEEDS_MANUAL_NOTE: Record<Method, boolean> = {
   paypal: true,
   square: true,
   cash: false,
+  card: false,
 };

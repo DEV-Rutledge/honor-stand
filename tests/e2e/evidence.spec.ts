@@ -42,7 +42,7 @@ test("evidence", async ({ page, browser, baseURL }, info) => {
   });
   await buyer.getByRole("link", { name: /with Venmo/ }).click();
   await shot(buyer, "buyer-invoice", w);
-  await buyer.getByRole("button", { name: "I paid with Venmo" }).click();
+  await buyer.getByRole("button", { name: "I paid by Venmo" }).click();
   await expect(buyer.getByTestId("receipt")).toBeVisible();
   await shot(buyer, "buyer-receipt", w);
 
@@ -53,6 +53,7 @@ test("evidence", async ({ page, browser, baseURL }, info) => {
 
   await page.goto("/manage");
   await shot(page, "owner-sales", w);
+  await shot(page, "owner-tally", w);
   await page.goto("/manage/print");
   await shot(page, "print-labels-5160", w);
   await page.getByLabel("Label sheet").selectOption("avery-22807");
@@ -63,4 +64,38 @@ test("evidence", async ({ page, browser, baseURL }, info) => {
   await shot(page, "print-sign", w);
   await page.getByLabel("Size").selectOption("tent");
   await shot(page, "print-sign-tent", w);
+});
+
+test("evidence pay at the stand", async ({ page, browser, baseURL }, info) => {
+  test.setTimeout(120_000);
+  const w = info.project.name === "phone-390" ? "390" : "1280";
+  const { slug } = await startStand(page, "Sunny Acres Farm Stand");
+  await addProduct(page, "Eggs (dozen)", "6");
+  await addProduct(page, "Wildflower honey", "12");
+  await page.goto("/manage/payments");
+  await page.getByRole("button", { name: "Connect Stripe" }).click();
+  await page.getByRole("button", { name: "Complete test onboarding" }).click();
+  await expect(page.getByText(/Card payments are on/)).toBeVisible();
+  await shot(page, "owner-payments-stripe", w);
+
+  const buyer = await buyerPage(browser, baseURL);
+  await buyer.setViewportSize(info.project.use.viewport!);
+  await buyer.goto(`/s/${slug}`);
+  await buyer.getByRole("button", { name: "Add Eggs (dozen)" }).click();
+  await buyer.getByRole("button", { name: "Add Wildflower honey" }).click();
+  await expect(buyer.getByRole("button", { name: "Pay $18.00" })).toBeVisible();
+  await shot(buyer, "buyer-pay", w, false);
+  await buyer.getByRole("button", { name: "Pay $18.00" }).click();
+  await buyer.getByRole("button", { name: "Pay with test card" }).click();
+  await expect(buyer.getByTestId("receipt")).toBeVisible();
+
+  await buyer.goto(`/s/${slug}`);
+  await buyer.getByRole("button", { name: "Add Eggs (dozen)" }).click();
+  await buyer.getByRole("button", { name: "I'll pay another way" }).click();
+  await buyer.getByRole("button", { name: "Pay $6.00 with Cash" }).click();
+  await buyer.getByRole("button", { name: "I left cash in the box" }).click();
+
+  await page.goto("/manage");
+  await expect(page.getByTestId("daily-tally")).toBeVisible();
+  await shot(page, "owner-daily-tally", w);
 });

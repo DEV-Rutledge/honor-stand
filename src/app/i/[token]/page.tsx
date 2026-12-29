@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ConfirmingPayment } from "@/components/client/confirming";
 import { Pay, type PayOption } from "@/components/client/pay";
 import { getDb } from "@/db";
 import { formatCents } from "@/lib/money";
+import { PAY_DEFAULTS } from "@/lib/pay-defaults";
 import {
   enabledMethods,
   METHOD_LABEL,
@@ -12,14 +14,23 @@ import {
   paymentNote,
   paymentsSchema,
 } from "@/lib/payments";
+import { canOfferCard, confirmFromReturn } from "@/services/checkout";
 import { invoiceByToken } from "@/services/invoices";
+import { cardReady, getStandStripe } from "@/services/stand-stripe";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your invoice · Honor Stand", robots: { index: false } };
 
-export default async function InvoicePage({ params }: PageProps<"/i/[token]">) {
+export default async function InvoicePage({ params, searchParams }: PageProps<"/i/[token]">) {
   const db = await getDb();
-  const found = await invoiceByToken(db, (await params).token);
+  const token = (await params).token;
+  const q = await searchParams;
+  const paid = q.paid === "1";
+  const canceled = q.canceled === "1";
+  const sessionId = typeof q.session_id === "string" ? q.session_id : null;
+  if (paid) await confirmFromReturn(db, token, sessionId);
+
+  const found = await invoiceByToken(db, token);
   if (!found) notFound();
   const { invoice: inv } = found;
   const [stand] = await db.query<{
@@ -40,6 +51,10 @@ export default async function InvoicePage({ params }: PageProps<"/i/[token]">) {
     link: paymentLink(m, payments, inv.totalCents, note),
     manualNote: NEEDS_MANUAL_NOTE[m],
   }));
+  const offerCard = canOfferCard(
+    inv.totalCents,
+    cardReady(await getStandStripe(db, found.standId)),
+  );
   const when = new Intl.DateTimeFormat("en-US", {
     timeZone: stand.time_zone,
     month: "short",
@@ -47,6 +62,7 @@ export default async function InvoicePage({ params }: PageProps<"/i/[token]">) {
     hour: "numeric",
     minute: "2-digit",
   });
+  const confirming = paid && inv.status !== "received";
 
   return (
     <>
@@ -77,9 +93,23 @@ export default async function InvoicePage({ params }: PageProps<"/i/[token]">) {
           </p>
         </section>
 
+        {canceled && inv.status === "open" && (
+          <p className="text-lg">Card checkout was cancelled. You can pay another way below.</p>
+        )}
+
+        {confirming && <ConfirmingPayment />}
+
         {inv.status === "open" &&
-          (options.length > 0 ? (
-            <Pay token={inv.token} number={inv.number} total={total} options={options} />
+          !confirming &&
+          (options.length > 0 || offerCard ? (
+            <Pay
+              token={inv.token}
+              number={inv.number}
+              total={total}
+              options={options}
+              cardPay={offerCard}
+              saveCardEnabled={PAY_DEFAULTS.saveCardEnabled}
+            />
           ) : (
             <p>This stand hasn&apos;t set up payment options yet. Please leave cash if you can.</p>
           ))}
@@ -107,12 +137,23 @@ export default async function InvoicePage({ params }: PageProps<"/i/[token]">) {
             <p className="text-2xl font-semibold">Thank you!</p>
             <p className="mt-1 text-lg">
               Invoice #{inv.number} · {total}
-              {inv.method ? ` · ${METHOD_LABEL[inv.method]}` : ""}
+              {inv.method
+                ? ` · ${inv.method === "card" ? "Paid by card" : METHOD_LABEL[inv.method]}`
+                : ""}
             </p>
             <p className="text-muted-foreground">
               {inv.buyerPaidAt ? `Marked paid ${when.format(inv.buyerPaidAt)}` : ""}
-              {inv.status === "received" ? " · The stand confirmed your payment." : ""}
+              {inv.status === "received" && inv.confirmedBy === "stripe"
+                ? " · Paid by card."
+                : inv.status === "received"
+                  ? " · The stand confirmed your payment."
+                  : ""}
             </p>
+            {inv.confirmedBy === "stripe" && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                Card payment confirmed automatically.
+              </p>
+            )}
             <p className="mt-2 text-sm text-muted-foreground">
               Keep this page or take a screenshot as your receipt.
             </p>

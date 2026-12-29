@@ -189,8 +189,10 @@ describe("sales log", () => {
     const csv = salesCsv(await invoicesForDay(db, stand, today), stand.timeZone);
     const [head, line] = csv.trimEnd().split("\r\n");
     expect(head).toBe(
-      "invoice,date_time,status,method,item,qty,unit_price,line_total,invoice_total",
+      "invoice,date_time,status,method,item,qty,unit_price,line_total,invoice_total,confirmed_by,paid_amount",
     );
-    expect(line).toMatch(/^1,\d{4}-\d{2}-\d{2} \d{2}:\d{2},open,,'=SUM\(A1\),2,1\.00,2\.00,2\.00$/);
+    expect(line).toMatch(
+      /^1,\d{4}-\d{2}-\d{2} \d{2}:\d{2},open,,'=SUM\(A1\),2,1\.00,2\.00,2\.00,,$/,
+    );
   });
 });

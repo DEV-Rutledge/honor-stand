@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Shop } from "@/components/client/shop";
 import { getDb } from "@/db";
+import { PAY_DEFAULTS } from "@/lib/pay-defaults";
 import { isSoldOut, listProducts } from "@/services/products";
+import { cardReady, getStandStripe } from "@/services/stand-stripe";
 import { standBySlug } from "@/services/stands";
 
 export const dynamic = "force-dynamic"; // prices are always today's
@@ -20,6 +22,7 @@ export default async function StandPage({ params }: PageProps<"/s/[slug]">) {
   const stand = await standBySlug(db, (await params).slug);
   if (!stand) notFound();
   const products = await listProducts(db, stand.id);
+  const cards = cardReady(await getStandStripe(db, stand.id));
   const items = products.map((p) => ({
     id: p.id,
     name: p.name,
@@ -51,7 +54,12 @@ export default async function StandPage({ params }: PageProps<"/s/[slug]">) {
         {items.length === 0 ? (
           <p>Nothing is listed right now.</p>
         ) : (
-          <Shop slug={stand.slug} items={items} />
+          <Shop
+            slug={stand.slug}
+            items={items}
+            cardReady={cards}
+            saveCardEnabled={PAY_DEFAULTS.saveCardEnabled}
+          />
         )}
       </main>
     </>

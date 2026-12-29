@@ -8,6 +8,7 @@ import { NotFound } from "@/services/products";
 import { authenticate, RateLimited, type Stand } from "@/services/stands";
 
 export const OWNER_COOKIE = "hs_owner";
+export const BUYER_COOKIE = "hs_buyer";
 const YEAR = 60 * 60 * 24 * 400;
 
 export async function setOwnerCookie(standId: string, key: string) {
@@ -22,6 +23,21 @@ export async function setOwnerCookie(standId: string, key: string) {
 
 export async function clearOwnerCookie() {
   (await cookies()).delete(OWNER_COOKIE);
+}
+
+export async function buyerCookie(): Promise<string | null> {
+  return (await cookies()).get(BUYER_COOKIE)?.value ?? null;
+}
+
+/** Set only after the buyer chooses to save a card. Stores a random value; the hash lives in the DB. */
+export async function setBuyerCookie(value: string) {
+  (await cookies()).set(BUYER_COOKIE, value, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production" && !process.env.E2E,
+    sameSite: "lax",
+    path: "/",
+    maxAge: YEAR,
+  });
 }
 
 /** The signed-in owner's stand, or null. */

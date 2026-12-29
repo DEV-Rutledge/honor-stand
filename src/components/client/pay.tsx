@@ -9,11 +9,11 @@ type Method = "venmo" | "cashapp" | "paypal" | "square" | "cash";
 export type PayOption = { method: Method; label: string; link: string | null; manualNote: boolean };
 
 const DONE_LABEL: Record<Method, string> = {
-  venmo: "I paid with Venmo",
+  venmo: "I paid by Venmo",
   cashapp: "I paid with Cash App",
   paypal: "I paid with PayPal",
   square: "I paid by card",
-  cash: "I put cash in the box",
+  cash: "I left cash in the box",
 };
 
 /** Buyer picks how to pay; the payment app opens with the total; then they confirm here. */
@@ -22,16 +22,29 @@ export function Pay({
   number,
   total,
   options,
+  cardPay = false,
+  saveCardEnabled = false,
 }: {
   token: string;
   number: number;
   total: string;
   options: PayOption[];
+  cardPay?: boolean;
+  saveCardEnabled?: boolean;
 }) {
   const router = useRouter();
   const [chosen, setChosen] = useState<PayOption | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saveCard, setSaveCard] = useState(false);
+
+  async function payCard() {
+    setBusy(true);
+    const r = await call<{ url: string }>(`/api/i/${token}/checkout`, "POST", { saveCard });
+    setBusy(false);
+    if (r.ok) window.location.assign(r.data.url);
+    else setError(r.error);
+  }
 
   async function post(body: unknown) {
     setBusy(true);
@@ -44,6 +57,27 @@ export function Pay({
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold">How do you want to pay?</h2>
+      {cardPay && (
+        <div className="flex flex-col gap-2">
+          {saveCardEnabled && (
+            <label className="flex min-h-11 items-center gap-3 text-sm">
+              <input
+                type="checkbox"
+                className="size-5 accent-primary"
+                checked={saveCard}
+                onChange={(e) => setSaveCard(e.target.checked)}
+              />
+              Save my card for next time
+            </label>
+          )}
+          <Button size="lg" className="h-14 text-lg" disabled={busy} onClick={payCard}>
+            Pay {total} by card
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            Apple Pay and Google Pay show on the next screen when this phone supports them.
+          </p>
+        </div>
+      )}
       <div className="grid gap-3">
         {options.map((o) =>
           o.link ? (

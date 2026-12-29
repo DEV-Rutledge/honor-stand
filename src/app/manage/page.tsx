@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { card, OwnerShell } from "@/components/chrome";
+import { StockCountForm } from "@/components/client/stock-count-form";
 import { InvoiceCard } from "@/components/invoice-card";
 import { getDb } from "@/db";
 import { formatCents } from "@/lib/money";
 import { METHOD_LABEL, METHODS } from "@/lib/payments";
 import { requireStand, todayIn } from "@/lib/server";
+import { checkoutsForStandDay } from "@/services/checkout";
 import { invoicesForDay, needsChecking } from "@/services/invoices";
+import { listProducts } from "@/services/products";
 import { summarize } from "@/services/sales";
+import { stockCountsForDay } from "@/services/stock-counts";
+import { dailyTally } from "@/services/tally";
 
 export const metadata: Metadata = { title: "Sales · Honor Stand", robots: { index: false } };
 
@@ -23,11 +28,31 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
   const raw = (await searchParams).day;
   const day = typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : today;
   const db = await getDb();
-  const [invoices, check] = await Promise.all([
+  const [invoices, check, products, counts] = await Promise.all([
     invoicesForDay(db, stand, day),
     needsChecking(db, stand.id),
+    listProducts(db, stand.id, true),
+    stockCountsForDay(db, stand.id, day),
   ]);
+  const checkouts = await checkoutsForStandDay(
+    db,
+    stand.id,
+    invoices.map((i) => i.id),
+  );
   const s = summarize(invoices);
+  const tracked = products.filter((p) => p.stock !== null);
+  const tally = dailyTally(invoices, {
+    endOfDay: day < today,
+    checkouts,
+    stockGaps: counts.map((c) => ({
+      productName: c.productName,
+      expected: c.expected,
+      counted: c.counted,
+    })),
+    negativeStock: tracked
+      .filter((p) => (p.stock ?? 0) < 0)
+      .map((p) => ({ productName: p.name, stock: p.stock! })),
+  });
   const label = new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
@@ -43,6 +68,9 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
       </p>
     </div>
   );
+
+  const itemsLine = (items: { name: string; qty: number }[]) =>
+    items.length ? items.map((i) => `${i.qty} ${i.name}`).join(", ") : "nothing yet";
 
   return (
     <OwnerShell standName={stand.name} slug={stand.slug} active="/manage">
@@ -84,6 +112,65 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
               )}
             </nav>
           </div>
+
+          <section
+            aria-labelledby="tally"
+            className={`${card} flex flex-col gap-3`}
+            data-testid="daily-tally"
+          >
+            <h3 id="tally" className="text-xl font-semibold">
+              Daily tally
+            </h3>
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <p className="text-sm text-muted-foreground">Expected</p>
+                <p className="text-2xl font-semibold" data-testid="tally-expected">
+                  {formatCents(tally.expectedCents)}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Received</p>
+                <p className="text-2xl font-semibold" data-testid="tally-received">
+                  {formatCents(tally.receivedCents)}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Short</p>
+                <p className="text-2xl font-semibold" data-testid="tally-short">
+                  {formatCents(tally.shortfallCents)}
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Waiting on you {formatCents(tally.waitingCents)} · Unclaimed{" "}
+              {formatCents(tally.unclaimedCents)} · Not received{" "}
+              {formatCents(tally.notReceivedCents)}
+            </p>
+            <p className="text-sm">
+              If waiting payments don&apos;t arrive, shortfall is{" "}
+              {formatCents(tally.shortfallCents)}. If they do,{" "}
+              {formatCents(tally.shortfallIfWaitingPaysCents)}.
+            </p>
+            <p className="text-sm">
+              <strong>Taken:</strong> {itemsLine(tally.taken)}
+            </p>
+            <p className="text-sm">
+              <strong>Received for:</strong> {itemsLine(tally.receivedItems)}
+            </p>
+            {tally.flags.length > 0 && (
+              <ul className="flex flex-col gap-1 text-sm" aria-label="Tally flags">
+                {tally.flags.map((f) => (
+                  <li key={f.kind + f.label}>
+                    {f.label}
+                    {f.invoiceNumbers.length
+                      ? ` · ${f.invoiceNumbers.map((n) => `#${n}`).join(", ")}`
+                      : ""}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {stat("Checked out", s.checkedOutCents, "sum-checked-out")}
             {stat("Received", s.receivedCents, "sum-received")}
@@ -124,6 +211,11 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
               </p>
             </div>
           )}
+
+          <StockCountForm
+            day={day}
+            products={tracked.map((p) => ({ id: p.id, name: p.name, stock: p.stock! }))}
+          />
 
           <div className="flex flex-wrap gap-x-4">
             <a

@@ -77,4 +77,70 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
       alter table rate_events enable row level security;
     `,
   },
+  {
+    name: "002_pay_at_stand",
+    sql: `
+      create table stand_stripe (
+        stand_id uuid primary key references stands(id) on delete cascade,
+        account_id text not null unique,
+        charges_enabled boolean not null default false,
+        details_submitted boolean not null default false,
+        card_offered boolean not null default true,
+        disconnected_at timestamptz,
+        updated_at timestamptz not null default now()
+      );
+
+      create table stripe_checkouts (
+        id uuid primary key,
+        stand_id uuid not null references stands(id) on delete cascade,
+        invoice_id uuid not null references invoices(id) on delete cascade,
+        account_id text not null,
+        session_id text not null unique,
+        payment_intent_id text,
+        amount_cents integer not null,
+        status text not null check (status in ('created','paid','expired','amount_mismatch','paid_after_cancel')),
+        created_at timestamptz not null default now(),
+        paid_at timestamptz
+      );
+      create index stripe_checkouts_invoice on stripe_checkouts (invoice_id, created_at);
+
+      create table stripe_events (
+        event_id text primary key,
+        type text not null,
+        received_at timestamptz not null default now()
+      );
+
+      create table buyer_customers (
+        stand_id uuid not null references stands(id) on delete cascade,
+        buyer_key_hash text not null,
+        account_id text not null,
+        customer_id text not null,
+        created_at timestamptz not null default now(),
+        primary key (stand_id, buyer_key_hash)
+      );
+
+      create table stock_counts (
+        id uuid primary key,
+        stand_id uuid not null references stands(id) on delete cascade,
+        product_id uuid not null,
+        day date not null,
+        counted integer not null,
+        expected integer not null,
+        created_at timestamptz not null default now()
+      );
+      create index stock_counts_stand_day on stock_counts (stand_id, day);
+
+      alter table invoices add column confirmed_by text check (confirmed_by in ('stripe','owner'));
+      alter table invoices add column paid_cents integer;
+      alter table invoices drop constraint if exists invoices_method_check;
+      alter table invoices add constraint invoices_method_check
+        check (method in ('venmo', 'cashapp', 'paypal', 'square', 'cash', 'card'));
+
+      alter table stand_stripe enable row level security;
+      alter table stripe_checkouts enable row level security;
+      alter table stripe_events enable row level security;
+      alter table buyer_customers enable row level security;
+      alter table stock_counts enable row level security;
+    `,
+  },
 ];

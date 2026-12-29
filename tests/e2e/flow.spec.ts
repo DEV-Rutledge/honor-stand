@@ -44,7 +44,7 @@ test("owner sets up, buyer scans and pays, owner checks it off (criteria 1, 3, 4
   // Pick cash instead (no third-party navigation in tests).
   await buyer.getByRole("button", { name: "Pay $24.00 with Cash" }).click();
   await expect(buyer.getByRole("region", { name: "Finish paying" })).toContainText("#1");
-  await buyer.getByRole("button", { name: "I put cash in the box" }).click();
+  await buyer.getByRole("button", { name: "I left cash in the box" }).click();
   await expect(buyer.getByTestId("receipt")).toContainText("Invoice #1 · $24.00 · Cash");
   await expectNoSidewaysScroll(buyer);
 
