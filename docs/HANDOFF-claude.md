@@ -11,7 +11,7 @@ This change adds **pay at the stand**: one-step card/wallet checkout on the farm
 - Product spec: GitHub issue #2, also attached during the build as `SPEC-pay-at-stand.md`
 - v1 spec: `.factory/spec.md`
 - Free Products source path named in the task: `/workspace/free-products/honor-stand/SPEC-pay-at-stand.md` (that folder was not present in this workspace; issue #2 and the uploaded spec were used)
-- PR: opened against `main` from `cursor/pay-at-stand-a920`. **Do not merge or deploy without Ryan's yes.**
+- PR: https://github.com/DEV-Rutledge/honor-stand/pull/3 (draft, open, against `main`). **Do not merge or deploy without Ryan's yes.**
 
 ## What was built, by slice
 
