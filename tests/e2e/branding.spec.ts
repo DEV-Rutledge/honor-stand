@@ -41,6 +41,8 @@ test("saved branding shows on the buyer page, receipt, tally and sign", async ({
   await buyer.goto(`/s/${slug}`);
   await expect(buyer.getByText("Add what you took, then check out.")).toBeVisible();
   await expect(buyer.locator(".band-dark")).toBeVisible();
+  await expect(page.locator("[data-owner-theme='farm']")).toBeVisible();
+  await expect(page.locator(".prism-rule")).toHaveCount(0);
 
   await page.goto("/manage/branding");
   await expect(page.getByRole("heading", { name: "Make this stand yours" })).toBeVisible();
@@ -88,6 +90,8 @@ test("saved branding shows on the buyer page, receipt, tally and sign", async ({
 
   await page.goto("/manage");
   await expect(page.getByTestId("tally-brand")).toContainText("Willow Creek Stand");
+  await expect(page.locator("[data-owner-theme='farm']")).toBeVisible();
+  await expect(page.getByTestId("owner-accent")).toHaveCSS("background-color", "rgb(122, 31, 31)");
 
   await page.goto("/manage/print?tab=sign");
   await expect(page.getByRole("link", { name: "Change logo and colors in Branding" })).toBeVisible();

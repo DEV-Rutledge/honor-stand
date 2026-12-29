@@ -272,9 +272,32 @@ Farmers tap a farm-stand mascot in the owner app (`/manage`) to send an idea, a 
 2. Create a long random admin key himself, store it in his password manager, and set `HONOR_STAND_ADMIN_KEY` on Vercel. Never paste it into the repo, an issue, or chat.
 3. After deploy (with his yes): open `/admin/feedback`, sign in, send a test note from a test stand.
 
+## 2026-12-29 — Owner app farm-stand theme
+
+Draft PR against `main` after PR #12 merged at `64c5409`. **Do not merge or deploy without Ryan's yes.**
+
+Ryan decided the owner app (`/manage` and its sub-pages) should use the same warm farm-stand look as the buyer pages, instead of the Rutledge Prism chrome.
+
+### What changed
+
+- Flipped `ownerAppKeepsCurrentLook` to `false` in `src/lib/brand-defaults.ts`.
+- `/manage` uses a farm-stand theme through CSS variables on `.owner-farm`: Stand green header, cream page, warm cards, field-green buttons. Tokens remap `--primary`, `--background`, `--muted-foreground`, and the rest, so owner controls follow without one-off color overrides.
+- Owner chrome stays a fixed farm-stand default. If the farmer has saved branding, their main color is the accent stripe only. Buyer pages, receipts, and signs still use the farmer's full saved brand.
+- Unsaved buyer stands still keep the Prism look (`unsavedStandsKeepCurrentLook: true`). **Powered by Honor Stand** is unchanged.
+- Home, `/start`, and not-found keep the Prism public chrome.
+- No data or migration changes.
+- After PR #13 merged, this branch merged `origin/main` so the owner farm theme and the feedback mascot share `OwnerShell`.
+
+### Tests
+
+- Unit: owner default is farm-stand; unsaved owner accent is tomato; saved barn-red main color becomes the owner accent.
+- E2e: `/manage`, setup, branding, and payments use the farm theme; unsaved buyer pages still show `.band-dark`; saved barn red paints the owner accent stripe; existing WCAG AA contrast coverage includes the owner pages.
+
+Do not merge, push to `main`, or deploy without Ryan's yes.
+
 ## 2026-12-29 — Mascot stays bottom-right, walks, and sits
 
-Draft PR against latest `main` after PR #13 merged at `2168651`. **Do not merge or deploy without Ryan's yes.**
+Draft PR against latest `main` after PR #14 merged at `35b8ae3`. **Do not merge or deploy without Ryan's yes.**
 
 Ryan's `/manage` screenshot at 1280 px showed the helper floating mid-right. He asked for it to stay on the bottom-right of the viewport and to walk a little and sit every so often.
 
@@ -283,7 +306,7 @@ Ryan's `/manage` screenshot at 1280 px showed the helper floating mid-right. He 
 - The mascot button is `position: fixed` at the bottom-right, with `env(safe-area-inset-*)` offsets, so it stays visible while the owner page scrolls.
 - Brand's pack still has idle and happy frames only. Walk and sit are CSS transforms on those frames: a short left/right wander near the right corner (about 40 px on phones, 56 px on desktop), a flip to face travel, a waddle bob, and a squash settle on sit. Idle art is used while sitting.
 - Motion pauses while the feedback sheet is open or the tab is hidden. `prefers-reduced-motion` keeps him still in the corner.
-- If a sticky or fixed bar sits on the bottom edge, the mascot lifts above it. Owner pages already pad the footer so the helper does not cover the links. Changes stay in the mascot component and CSS so they do not collide with open PR #14.
+- If a sticky or fixed bar sits on the bottom edge, the mascot lifts above it. Owner pages already pad the footer so the helper does not cover the links. Changes stay in the mascot component and CSS so they do not collide with the farm-stand owner theme.
 - Tap target stays at least 44 px (68 px phone, 72 px desktop) and remains clickable mid-walk. **Hide this button** is unchanged.
 
 ### Tests
