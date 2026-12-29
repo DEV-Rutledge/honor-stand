@@ -21,6 +21,7 @@ Square or cash. Every checkout is a numbered invoice, so owners always know what
 - **Labels in many sizes.** Avery 5160/8160, 5167, 5163, 5164, 22805, 22806, 22807 (round), 94102 (weatherproof), full sheet, A4 70 × 37 mm,
   or a custom size in inches or mm. Copies per product, start on a partly used sheet, and nudge to line up with your printer.
 - **A sign with your branding.** Title line, tagline, footer, logo, colors (with a contrast check), in Letter, A4, 11 × 17, 5 × 7 or a fold-over table tent.
+- **A live "at the stand today" link.** Share `/s/<your-stand>/today` so neighbors can see what's left. The page updates on its own. Sales has Share, Copy link and Copy text. Sharing again later posts a fresh preview. If a preview looks stale, Facebook's Sharing Debugger can re-scrape one URL.
 - **A Branding tab.** Logo, colors, stand name, tagline and an optional sign photo. Saved branding shows on the buyer page, receipt, daily tally and printed sign.
 - **No email, no password.** You get an owner card with a key and a QR code to sign in on another phone. Keep it safe.
 

@@ -4,13 +4,18 @@ import { ProductList } from "@/components/client/product-editor";
 import { getDb } from "@/db";
 import { preordersOwnerTabVisible } from "@/lib/preorder-flag";
 import { requireStand } from "@/lib/server";
+import { photoMetaForStand } from "@/services/product-photos";
 import { listProducts } from "@/services/products";
 
 export const metadata: Metadata = { title: "Products · Honor Stand", robots: { index: false } };
 
 export default async function ProductsPage() {
   const stand = await requireStand();
-  const products = await listProducts(await getDb(), stand.id, true);
+  const db = await getDb();
+  const [products, photos] = await Promise.all([
+    listProducts(db, stand.id, true),
+    photoMetaForStand(db, stand.id),
+  ]);
   return (
     <OwnerShell
       standName={stand.name}
@@ -22,7 +27,12 @@ export default async function ProductsPage() {
       <p className="mb-4 text-muted-foreground">
         Price changes are live for buyers right away. Printed labels never need to change.
       </p>
-      <ProductList products={products} />
+      <ProductList
+        products={products.map((p) => ({
+          ...p,
+          photoVersion: photos.get(p.id) ?? null,
+        }))}
+      />
     </OwnerShell>
   );
 }

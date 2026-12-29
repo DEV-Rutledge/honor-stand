@@ -295,9 +295,42 @@ Ryan decided the owner app (`/manage` and its sub-pages) should use the same war
 
 Do not merge, push to `main`, or deploy without Ryan's yes.
 
+## 2026-12-29 — Live "at the stand today" link
+
+PR: https://github.com/DEV-Rutledge/honor-stand/pull/15 (draft, against `main`) for GitHub issue #9. **Do not merge or deploy without Ryan's yes.**
+
+Farmers can share `/s/<slug>/today`, a read-only page that lists current items, prices, optional photos, and availability. The page polls `GET /api/s/<slug>/today` every 20 seconds while the tab is visible, with CDN cache headers so many viewers share one database read. No paid realtime service, cron, or new environment variable.
+
+- Spec: GitHub issue #9
+- Built from latest `main` after branding (#6), the UX pass (#11), the branding jsonb read fix (#12), the feedback mascot (#13), and the owner farm-stand theme (#14)
+- Migration: `007_live_today`, after `main`'s `006_feedback_mascot`. Main's migrations stay numbered as they landed.
+- Branding/theme files were left alone. The live page and share card consume `stand.branding` from `parseBranding`, which now reads jsonb objects and strings.
+
+### Built
+
+1. Additive columns `stands.live_version`, `live_changed_at`, `live` JSON (`showCounts`, `closed`) and table `product_photos`.
+2. `bumpLiveVersion` on invoice create/cancel, product add/edit/hide/show/reorder, item photo add/remove, and live settings.
+3. Public page, JSON endpoint, sold-out ordering, empty/closed/all-sold-out copy, demo banner on `/s/sunny-acres/today`.
+4. Optional item photos: browser resize to 800 px / 150 KB, owner upload, public serve with nosniff.
+5. Open Graph / Twitter tags, 1200×630 share card, versioned share URLs, SMS text.
+6. Sales **Share today's stand** card with Share, Copy link, Copy text, counts toggle and closed toggle. Checkout keeps a small **Share what's here today** link. Sign and label QRs still open `/s/<slug>`.
+
+### Decisions
+
+- Separate live page, not a mode of checkout.
+- Counts on by default; "Low" at 3 or fewer.
+- Closed is a manual switch. Checkout is unchanged when closed.
+- Demo stand is readable and still refuses card checkout. Demo owner APIs stay locked.
+- Polling, not SSE. Idle tabs pause after 15 minutes.
+
+### Next steps
+
+1. Ryan reviews the draft PR. Do not merge, push to `main`, or deploy without his yes.
+2. After deploy, paste a sample stand live link into a text message and Facebook's Sharing Debugger.
+
 ## 2026-12-29 — Preorders and pickup holds
 
-Draft PR against latest `main` after PRs #13 and #14 merged (`35b8ae3`). **Do not merge or deploy without Ryan's yes.**
+Draft PR against latest `main` after PRs #13, #14, and #15 merged (`7bc4f13`). **Do not merge or deploy without Ryan's yes.**
 
 Issue #8. Built behind flags, off by default. No billing or subscription code. No paid-tier price in UI copy.
 
@@ -316,12 +349,13 @@ update stands set preorders_enabled = true where slug = 'the-stand-slug' and is_
 
 ### What was built
 
-1. Migration `009_preorders`. `006_feedback_mascot` is already on `main`. `007` is left free for open draft PR #15 (live today). `008` is a spare.
+1. Migration `009_preorders`. Main keeps `006_feedback_mascot` and `007_live_today` exactly as numbered. `008` is a spare.
 2. Owner Preorders tab: items (fixed or deposit), pickup windows, cancellation note, pickup list, scan or type a code, no-show, refund, CSV.
 3. Buyer `/s/<slug>/preorder` and private `/p/<token>` with pickup code and QR.
 4. Holds with row locks. Unpaid holds expire with Checkout (30 minutes) plus lazy cleanup.
 5. Pay-ahead uses existing Connect Standard direct charges on the farmer's account. Application fee is 0. Test mode only. Reuses Checkout, webhook, and PR #4 owner/buyer Stripe error copy. Buyers have no cash/Venmo preorder path; the farmer can still hand-enter an off-platform order.
 6. Daily tally gets a separate Preorders block. Stand Expected/Shortfall stay unchanged.
+7. Linked preorder items reduce stand stock on the checkout page and on `/s/<slug>/today`.
 
 ### Money and copy
 

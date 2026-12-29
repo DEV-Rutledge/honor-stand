@@ -211,7 +211,26 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
     `,
   },
   {
-    // 007 is reserved for open draft PR #15 (live today). 008 is a spare.
+    name: "007_live_today",
+    sql: `
+      alter table stands add column live_version integer not null default 0;
+      alter table stands add column live_changed_at timestamptz not null default now();
+      alter table stands add column live jsonb not null default '{}'::jsonb;
+
+      create table product_photos (
+        product_id uuid primary key references products(id) on delete cascade,
+        stand_id uuid not null references stands(id) on delete cascade,
+        bytes bytea not null,
+        type text not null,
+        updated_at timestamptz not null default now()
+      );
+      create index product_photos_stand on product_photos (stand_id);
+
+      alter table product_photos enable row level security;
+    `,
+  },
+  {
+    // 008 is a spare. Main's migrations stay numbered as they landed.
     name: "009_preorders",
     sql: `
       alter table stands add column preorders_enabled boolean not null default false;

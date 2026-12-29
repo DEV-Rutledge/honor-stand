@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BrandSurface, BuyerHeader, PaymentTrust, PoweredBy } from "@/components/brand-frame";
 import { Shop } from "@/components/client/shop";
@@ -109,6 +110,14 @@ export default async function StandPage({ params }: PageProps<"/s/[slug]">) {
             demo={stand.isDemo}
           />
         )}
+        <p className="mt-4">
+          <Link
+            href={`/s/${stand.slug}/today`}
+            className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+          >
+            Share what&apos;s here today
+          </Link>
+        </p>
         <PoweredBy brand={brand} />
       </main>
     </BrandSurface>

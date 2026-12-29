@@ -9,6 +9,7 @@ import {
 import { asJsonObject } from "@/lib/json";
 import { hashKey, keyMatches, newId, newOwnerKey, slugFor } from "@/lib/keys";
 import { EMPTY_PAYMENTS, paymentsSchema, type Payments } from "@/lib/payments";
+import { parseLiveSettings, type LiveSettings } from "@/lib/live";
 import { parseSetup, type SetupRecord } from "@/lib/setup";
 import { contrast, defaultSign, MIN_SIGN_CONTRAST, signSchema, type Sign } from "@/lib/sign";
 import { allow } from "./rate-limit";
@@ -28,6 +29,9 @@ export interface Stand {
   signPhotoUpdatedAt: string | null;
   preordersEnabled: boolean;
   preorderCancelNote: string;
+  liveVersion: number;
+  liveChangedAt: string;
+  live: LiveSettings;
 }
 
 type Row = {
@@ -45,10 +49,13 @@ type Row = {
   sign_photo_updated_at: Date | string | null;
   preorders_enabled: boolean;
   preorder_cancel_note: string;
+  live_version: number;
+  live_changed_at: Date | string;
+  live: unknown;
 };
 
 const COLS =
-  "id, slug, name, time_zone, payments, sign, branding, logo is not null as has_logo, is_demo, setup, sign_photo is not null as has_sign_photo, sign_photo_updated_at, preorders_enabled, preorder_cancel_note";
+  "id, slug, name, time_zone, payments, sign, branding, logo is not null as has_logo, is_demo, setup, sign_photo is not null as has_sign_photo, sign_photo_updated_at, preorders_enabled, preorder_cancel_note, live_version, live_changed_at, live";
 
 function toStand(r: Row): Stand {
   const p = paymentsSchema.safeParse(asJsonObject(r.payments));
@@ -69,6 +76,9 @@ function toStand(r: Row): Stand {
     signPhotoUpdatedAt: photoAt ? new Date(photoAt).toISOString() : null,
     preordersEnabled: !!r.preorders_enabled,
     preorderCancelNote: r.preorder_cancel_note ?? "",
+    liveVersion: r.live_version ?? 0,
+    liveChangedAt: new Date(r.live_changed_at ?? Date.now()).toISOString(),
+    live: parseLiveSettings(r.live),
   };
 }
 
