@@ -213,3 +213,34 @@ PR: https://github.com/DEV-Rutledge/honor-stand/pull/11 (draft, against `main`).
 
 1. Ryan reviews the draft PR. Do not merge, push to `main`, or deploy without his yes.
 2. After deploy, run one Stripe test-mode checkout and screenshot `/s/sunny-acres`.
+
+## 2026-12-29 — Feedback mascot (issue #10)
+
+Draft PR against `main`. **Do not merge or deploy without Ryan's yes.**
+
+Farmers tap a farm-stand mascot in the owner app (`/manage`) to send an idea, a problem, or praise. Notes are stored in Honor Stand's own Postgres. No email, no third-party form, no analytics.
+
+- Spec: GitHub issue #10
+- Art: Brand's finished idle/happy WebP+PNG at 96 and 192 px, copied to `public/mascot/`. Preview, masters, 512 px files, and Blender source were not committed.
+- Display size: 68 px on phones, 72 px on desktop. Button tap target is the image size (at least 44 px). Accessible name: "Send feedback or request a feature".
+- Migration: `005_feedback_mascot`, next free number after `main`'s `004_ux_pass`. If another open PR also adds a migration, renumber this one.
+
+### Built
+
+1. Additive `feedback` table, owner `POST /api/manage/feedback`, cleaning, honeypot, duplicate guard, rate limits.
+2. Mascot on every signed-in owner page via `OwnerShell`. Hidden on print, `/manage/signin`, `/start`, `/`, and buyer pages. Hide on this device; Settings can show it again.
+3. Admin key in `HONOR_STAND_ADMIN_KEY` (Ryan sets it). `/admin` and `/api/admin/*` return 404 when the key is missing or shorter than 32 characters. Review list, statuses, filters, notes, delete, CSV.
+4. `PRIVACY.md`, `/privacy`, footer and sheet links. Delete-stand copy says the stand name is removed from feedback.
+
+### Decisions
+
+- Owner-only in this build. Buyer mascot (`FEEDBACK_BUYER_MASCOT`) was left out.
+- Branding and theme files were not changed.
+- Contact is stored only with consent. Deleting a stand keeps the note and clears stand id, name, and contact.
+- Admin sessions are a signed HttpOnly cookie, 12 hours, SameSite=Strict. Changing the env var signs old sessions out.
+
+### Ryan still does
+
+1. Review the draft PR. Do not merge, push to `main`, or deploy without his yes.
+2. Create a long random admin key himself, store it in his password manager, and set `HONOR_STAND_ADMIN_KEY` on Vercel. Never paste it into the repo, an issue, or chat.
+3. After deploy (with his yes): open `/admin/feedback`, sign in, send a test note from a test stand.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FeedbackMascot } from "@/components/client/feedback-mascot";
 
 export function PublicHeader({ children }: { children?: React.ReactNode }) {
   return (
@@ -34,6 +35,10 @@ export function Footer() {
         >
           Source on GitHub
         </a>
+        .{" "}
+        <Link className="underline underline-offset-4" href="/privacy">
+          Privacy
+        </Link>
         .
       </div>
     </footer>
@@ -98,7 +103,10 @@ export function OwnerShell({
           </ul>
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
+        {children}
+      </main>
+      <FeedbackMascot />
       <Footer />
     </>
   );
