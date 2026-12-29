@@ -108,6 +108,11 @@ export function OwnerShell({
       </main>
       <FeedbackMascot />
       <Footer />
+      <div
+        className="print:hidden"
+        style={{ height: "calc(5.5rem + env(safe-area-inset-bottom))" }}
+        aria-hidden
+      />
     </>
   );
 }
