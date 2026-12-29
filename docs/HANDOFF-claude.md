@@ -214,16 +214,43 @@ PR: https://github.com/DEV-Rutledge/honor-stand/pull/11 (draft, against `main`).
 1. Ryan reviews the draft PR. Do not merge, push to `main`, or deploy without his yes.
 2. After deploy, run one Stripe test-mode checkout and screenshot `/s/sunny-acres`.
 
+## 2026-12-29 — Demo branding, pay-bar clearance, and saved branding not showing
+
+Draft PR against `main` after PR #11 merged at `e78cc58`. **Do not merge or deploy without Ryan's yes.**
+
+### Production diagnosis
+
+Ryan's stand `/s/sunny-acres-78smt` and the demo `/s/sunny-acres` both rendered the default Prism look (dark header, purple buttons, tagline "Add what you took, then check out."). The Branding tab preview showed Stand green / barn colors. The sign photo on Ryan's stand was saved. Responses were `no-store` with `x-vercel-cache: MISS`. Buyer, receipt, tally, and print pages still call `resolveBrand`. PR #11 did not drop #6's brand wiring, and this was not a cache problem.
+
+**Root cause: saved, but not read.** The app `JSON.stringify`s jsonb values, then postgres.js `JSON.stringify`s them again because the bind is jsonb. Production stored `branding`, `sign`, `payments`, and `setup` as jsonb **strings**. `parseBranding` only accepted objects, so a saved brand looked unsaved and buyer pages kept the Prism look. PGlite stores the same bind as an object, so local tests stayed green. A local Postgres 16 repro confirmed `jsonb_typeof(branding) = string` for the old write path and `object` when the bind is a plain object.
+
+The Branding tab also made this harder to see: the preview always painted the draft colors, sign photo upload saved immediately, and there was no **Unsaved changes** label. After this fix, a stand that already saved branding will show that brand on the next deploy even without saving again, because reads now parse jsonb strings. New saves store real jsonb objects.
+
+### What changed
+
+1. **jsonb read/write.** `src/lib/json.ts` parses jsonb strings (including a double-encoded string). Stand reads use it for branding, sign, payments, and setup. Writes bind objects, not pre-stringified JSON.
+2. **Demo stand branding.** Migration `005_demo_stand_branding` sets Stand green branding and tagline "Fresh from our farm" on the existing `sunny-acres` demo row only. The seed upserts that same branding on the demo row. `is_demo` stays true. Other stands are not updated. Card checkout stays refused.
+3. **Pay bar.** The buyer list pads the bottom by the sticky bar height plus `env(safe-area-inset-bottom)` so the last items scroll clear of **Pay $X**.
+4. **Branding save UX.** Unsaved drafts show **Unsaved changes**. **Save branding** stays disabled until something changed. Copy says the preview is not live until save, and that the sign photo saves on upload.
+
+### Tests
+
+- Unit: seed and migration 005 update an existing unbranded demo row and leave another stand alone; `parseBranding` accepts jsonb strings.
+- E2e: saved branding appears on `/s/[slug]` and the printed sign; last demo item sits fully above the pay bar at 390px and 1280px.
+
+Do not merge, push to `main`, or deploy without Ryan's yes.
+
 ## 2026-12-29 — Feedback mascot (issue #10)
 
-Draft PR against `main`. **Do not merge or deploy without Ryan's yes.**
+Draft PR against `main` after PR #12 merged at `64c5409`. **Do not merge or deploy without Ryan's yes.**
 
 Farmers tap a farm-stand mascot in the owner app (`/manage`) to send an idea, a problem, or praise. Notes are stored in Honor Stand's own Postgres. No email, no third-party form, no analytics.
 
 - Spec: GitHub issue #10
 - Art: Brand's finished idle/happy WebP+PNG at 96 and 192 px, copied to `public/mascot/`. Preview, masters, 512 px files, and Blender source were not committed.
 - Display size: 68 px on phones, 72 px on desktop. Button tap target is the image size (at least 44 px). Accessible name: "Send feedback or request a feature".
-- Migration: `005_feedback_mascot`, next free number after `main`'s `004_ux_pass`. If another open PR also adds a migration, renumber this one.
+- Migration: `006_feedback_mascot`, after `main`'s `005_demo_stand_branding`. If another open PR also adds a migration, renumber this one.
+- This branch merged `origin/main` (no rebase, no force-push).
 
 ### Built
 
@@ -235,7 +262,7 @@ Farmers tap a farm-stand mascot in the owner app (`/manage`) to send an idea, a 
 ### Decisions
 
 - Owner-only in this build. Buyer mascot (`FEEDBACK_BUYER_MASCOT`) was left out.
-- Branding and theme files were not changed.
+- Branding and theme files were not changed. Mascot and sheet styles live in `feedback-mascot.css` so they do not depend on `/manage` theme tokens.
 - Contact is stored only with consent. Deleting a stand keeps the note and clears stand id, name, and contact.
 - Admin sessions are a signed HttpOnly cookie, 12 hours, SameSite=Strict. Changing the env var signs old sessions out.
 

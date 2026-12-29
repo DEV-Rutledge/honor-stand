@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BRAND_DEFAULTS, BUYER_DEFAULT_TAGLINE, FARM } from "./brand-defaults";
+import { asJsonObject } from "./json";
 import { contrast, MIN_SIGN_CONTRAST, type Sign } from "./sign";
 
 export const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -118,7 +119,7 @@ export const EMPTY_BRANDING: Branding = {
 export const DEFAULT_SAVED_BRANDING: Branding = { ...EMPTY_BRANDING, saved: true };
 
 export function parseBranding(raw: unknown): Branding {
-  const p = brandingSchema.safeParse(raw && typeof raw === "object" ? raw : {});
+  const p = brandingSchema.safeParse(asJsonObject(raw));
   return p.success ? p.data : { ...EMPTY_BRANDING };
 }
 

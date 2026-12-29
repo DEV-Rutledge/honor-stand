@@ -166,7 +166,26 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
     `,
   },
   {
-    name: "005_feedback_mascot",
+    name: "005_demo_stand_branding",
+    sql: `
+      -- Production already had the sunny-acres demo row from the first seed, which
+      -- inserted the stand and then skipped later branding updates. Safe to re-run:
+      -- only the demo slug is touched, and is_demo stays true.
+      update stands
+         set branding = '{"preset":"stand-green","primary":"#2f5d3a","accent":"#b23a2a","surface":"#f6f0e1","saved":true}'::jsonb,
+             sign = (
+               case jsonb_typeof(sign)
+                 when 'string' then coalesce((sign #>> '{}')::jsonb, '{}'::jsonb)
+                 when 'object' then sign
+                 else '{}'::jsonb
+               end
+             ) || '{"tagline":"Fresh from our farm"}'::jsonb
+       where slug = 'sunny-acres'
+         and is_demo = true;
+    `,
+  },
+  {
+    name: "006_feedback_mascot",
     sql: `
       create table feedback (
         id uuid primary key,
