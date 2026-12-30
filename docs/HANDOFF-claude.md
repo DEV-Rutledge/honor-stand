@@ -472,7 +472,7 @@ Farmers can try their own stand checkout without creating a real numbered invoic
 
 ### Decisions
 
-- Separate test route, so `/s/<slug>` and `shop.tsx` stay unchanged. PR #20's buyer sections stay on the public stand page. The test page keeps a simple item list.
+- Separate test route. Buyer `/s/<slug>` keeps #20's checkout, viewport-locked pay bar, section cart, and demo **Demo, no charge** preview. The test page reuses that same Shop layout with a test-only pay sheet that never writes invoices or opens Stripe.
 - Reuses #20's static pay-options preview idea (Card, Apple Pay / Google Pay, Link) for card, without copying the demo stand's "nothing is for sale" path.
 - Test mode does not open Venmo, Cash App, PayPal, Square, or Stripe, so a practice tap cannot move money.
 - Preorders stay behind their flag. No billing code.
@@ -480,7 +480,7 @@ Farmers can try their own stand checkout without creating a real numbered invoic
 ### Overlap with PR #20
 
 - `docs/HANDOFF-claude.md` keeps #20's section and this test-sale section.
-- Buyer page `/s/<slug>` and `shop.tsx` stay as #20 left them. The owner test route still works beside that buyer page. Reusing the section layout on `/s/<slug>/test` is optional.
+- Buyer page `/s/<slug>` keeps #20's checkout and pay bar. Test-sale mode wraps that layout on `/s/<slug>/test` and does not change the public demo preview.
 
 ### Tests
 

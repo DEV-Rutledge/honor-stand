@@ -42,14 +42,19 @@ export function SectionIcon({
 export function SectionTile({
   slug,
   section,
+  basePath,
 }: {
   slug: string;
   section: GroupedSection<Categorizable>;
+  basePath?: string;
 }) {
   const name = sectionAccessibleName(section);
+  const href = basePath
+    ? `${basePath}?section=${encodeURIComponent(section.key)}`
+    : sectionHref(slug, section.key);
   return (
     <a
-      href={sectionHref(slug, section.key)}
+      href={href}
       aria-label={name}
       data-testid={`section-${section.key}`}
       className="stand-tile"
@@ -72,15 +77,17 @@ export function SectionTile({
 export function SectionGrid({
   slug,
   sections,
+  basePath,
 }: {
   slug: string;
   sections: GroupedSection<Categorizable>[];
+  basePath?: string;
 }) {
   return (
     <ul className="stand-tile-grid" aria-label="Stand sections" data-testid="stand-sections">
       {sections.map((section) => (
         <li key={section.key}>
-          <SectionTile slug={slug} section={section} />
+          <SectionTile slug={slug} section={section} basePath={basePath} />
         </li>
       ))}
     </ul>

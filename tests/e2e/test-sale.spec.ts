@@ -72,6 +72,42 @@ test("owner starts a test sale in one tap and it never becomes a real invoice", 
   await expect(buyer.getByRole("region", { name: "Finish paying" })).toContainText("#1");
 });
 
+test("test sale keeps the section cart and viewport pay bar", async ({ page }) => {
+  const { slug } = await startStand(page, "Section Test Farm");
+  const items: [string, string, string][] = [
+    ["Steak", "14", "meats"],
+    ["Milk", "5", "dairy"],
+    ["Eggs", "6", "eggs"],
+    ["Carrots", "3", "produce"],
+    ["Bread", "7", "baked"],
+    ["Honey", "12", "other"],
+    ["Jam", "8", "other"],
+  ];
+  for (const [name, price, category] of items) {
+    const form = page.getByRole("form", { name: "Add a product" });
+    await form.getByLabel("Name").fill(name);
+    await form.getByLabel("Price").fill(price);
+    await form.getByLabel("Section").selectOption(category);
+    await form.getByRole("button", { name: "Add product" }).click();
+    await expect(page.getByRole("list", { name: "Products" })).toContainText(name);
+  }
+
+  await page.goto(`/s/${slug}/test`);
+  await expect(page.getByTestId("stand-sections")).toBeVisible();
+  await expect(page.getByTestId("pay-bar")).toBeVisible();
+  await page.getByRole("link", { name: "Eggs, 1 item" }).click();
+  await expect(page).toHaveURL(new RegExp(`/s/${slug}/test\\?section=eggs`));
+  await page.getByRole("button", { name: "Add Eggs" }).click();
+  await expect(page.getByTestId("cart-total")).toHaveText("$6.00");
+  await page.getByRole("link", { name: "Back to the stand" }).click();
+  await expect(page).toHaveURL(new RegExp(`/s/${slug}/test$`));
+  await expect(page.getByTestId("stand-sections")).toBeVisible();
+  await expect(page.getByTestId("cart-total")).toHaveText("$6.00");
+  await expect(page.getByTestId("pay-bar")).toBeVisible();
+  await page.getByRole("button", { name: "Pay $6.00" }).click();
+  await expect(page.getByTestId("test-pay-preview")).toContainText("Test sale, no charge");
+});
+
 test("card test sale shows a static preview and never opens Stripe Checkout", async ({
   page,
 }) => {
