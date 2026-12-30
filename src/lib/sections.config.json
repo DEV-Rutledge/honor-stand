@@ -1,0 +1,174 @@
+{
+  "version": "draft-2026-12-29",
+  "status": "DRAFT art for Product & Engineering to fold in; not in the app",
+  "style": "Honor Stand farm-stand style (approved direction), separate from Rutledge Logic",
+  "fonts": {
+    "label": "Karla 700",
+    "heading": "Bitter 700"
+  },
+  "tile": {
+    "frame": "neutral: tint fill, 2 px border #D8CFC2 (wood #6B4A2B at 28% on white), 18 px radius on mobile, 22 px on desktop",
+    "border": "#D8CFC2",
+    "tintRule": "tile fill = 12% section accent + 88% white",
+    "accentBar": "6-7 px bar of the section accent along the bottom edge of the tile",
+    "labelColor": "#23301F",
+    "iconSizes": {
+      "mobile": "112-128 px",
+      "desktop": "160-184 px",
+      "min": 64
+    },
+    "grid": {
+      "mobile": 2,
+      "desktop": 3,
+      "breakpointPx": 768
+    }
+  },
+  "standPresets": [
+    {
+      "key": "stand-green",
+      "brand": "#2F5D3A",
+      "page": "#FFFFFF"
+    },
+    {
+      "key": "hollow-navy",
+      "brand": "#1F3F5B",
+      "page": "#F6F0E1"
+    },
+    {
+      "key": "wood",
+      "brand": "#6B4A2B",
+      "page": "#F6F0E1"
+    }
+  ],
+  "standColorRule": "The farmer's stand color is used for the page header, awning band and cart button only. Tiles keep their neutral frame and section tints, so they look the same under every stand color.",
+  "emptyCrate": {
+    "png": {
+      "96": "crate-empty_96.png",
+      "192": "crate-empty_192.png",
+      "512": "crate-empty_512.png"
+    },
+    "webp": {
+      "96": "crate-empty_96.webp",
+      "192": "crate-empty_192.webp",
+      "512": "crate-empty_512.webp"
+    },
+    "alt": "",
+    "note": "Optional. Same crate and camera as the section icons, for an empty-section state."
+  },
+  "sections": [
+    {
+      "key": "meats",
+      "label": "Meats",
+      "accent": "#9E3326",
+      "tint": "#F3E7E5",
+      "icons": {
+        "png": {
+          "96": "section-meats_96.png",
+          "192": "section-meats_192.png",
+          "512": "section-meats_512.png"
+        },
+        "webp": {
+          "96": "section-meats_96.webp",
+          "192": "section-meats_192.webp",
+          "512": "section-meats_512.webp"
+        }
+      },
+      "alt": "Wooden crate holding a wrapped butcher-paper package tied with twine"
+    },
+    {
+      "key": "dairy",
+      "label": "Dairy",
+      "accent": "#345C7C",
+      "tint": "#E7EBEF",
+      "icons": {
+        "png": {
+          "96": "section-dairy_96.png",
+          "192": "section-dairy_192.png",
+          "512": "section-dairy_512.png"
+        },
+        "webp": {
+          "96": "section-dairy_96.webp",
+          "192": "section-dairy_192.webp",
+          "512": "section-dairy_512.webp"
+        }
+      },
+      "alt": "Wooden crate holding two glass milk bottles"
+    },
+    {
+      "key": "eggs",
+      "label": "Eggs",
+      "accent": "#6F5310",
+      "tint": "#EEEAE2",
+      "icons": {
+        "png": {
+          "96": "section-eggs_96.png",
+          "192": "section-eggs_192.png",
+          "512": "section-eggs_512.png"
+        },
+        "webp": {
+          "96": "section-eggs_96.webp",
+          "192": "section-eggs_192.webp",
+          "512": "section-eggs_512.webp"
+        }
+      },
+      "alt": "Wooden crate holding an open egg carton with six eggs"
+    },
+    {
+      "key": "produce",
+      "label": "Produce",
+      "accent": "#2F5D3A",
+      "tint": "#E6ECE7",
+      "icons": {
+        "png": {
+          "96": "section-produce_96.png",
+          "192": "section-produce_192.png",
+          "512": "section-produce_512.png"
+        },
+        "webp": {
+          "96": "section-produce_96.webp",
+          "192": "section-produce_192.webp",
+          "512": "section-produce_512.webp"
+        }
+      },
+      "alt": "Wooden crate holding tomatoes, carrots and leafy greens"
+    },
+    {
+      "key": "baked",
+      "label": "Baked goods",
+      "accent": "#6B4A2B",
+      "tint": "#EDE9E6",
+      "icons": {
+        "png": {
+          "96": "section-baked_96.png",
+          "192": "section-baked_192.png",
+          "512": "section-baked_512.png"
+        },
+        "webp": {
+          "96": "section-baked_96.webp",
+          "192": "section-baked_192.webp",
+          "512": "section-baked_512.webp"
+        }
+      },
+      "alt": "Wooden crate holding a loaf of bread and a lattice-top pie"
+    },
+    {
+      "key": "other",
+      "label": "Other",
+      "accent": "#84501A",
+      "tint": "#F0EAE4",
+      "icons": {
+        "png": {
+          "96": "section-other_96.png",
+          "192": "section-other_192.png",
+          "512": "section-other_512.png"
+        },
+        "webp": {
+          "96": "section-other_96.webp",
+          "192": "section-other_192.webp",
+          "512": "section-other_512.webp"
+        }
+      },
+      "alt": "Wooden crate holding a jar of honey with a hanging tag"
+    }
+  ]
+}

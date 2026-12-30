@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { MIGRATIONS } from "@/db/migrations";
 import { PGlite } from "@electric-sql/pglite";
 import { fromPglite } from "@/db";
-import { DEMO_CARD_REFUSED, DEMO_SLUG, DEMO_STAND_NAME, DEMO_TAGLINE } from "@/lib/demo";
+import { DEMO_CARD_REFUSED, DEMO_NO_RECORDS, DEMO_SLUG, DEMO_STAND_NAME, DEMO_TAGLINE } from "@/lib/demo";
 import { setStripeForTests } from "@/lib/stripe";
-import { payCart, startCheckout } from "@/services/checkout";
+import { payCart } from "@/services/checkout";
 import { seedDemoStand } from "@/services/demo";
-import { createInvoice, invoiceByToken } from "@/services/invoices";
-import { listProducts } from "@/services/products";
+import { createInvoice } from "@/services/invoices";
+import { createHold } from "@/services/preorders";
+import { addProduct, listProducts } from "@/services/products";
 import { authenticate, createStand, standBySlug } from "@/services/stands";
 import { freshDb } from "./db";
 
@@ -28,11 +29,23 @@ describe("demo stand", () => {
       "Strawberry jam",
       "Maple syrup",
       "Fresh flowers (bunch)",
+      "Ground beef (lb)",
+      "Heirloom tomatoes",
+    ]);
+    expect(products.map((p) => p.category)).toEqual([
+      "eggs",
+      "baked",
+      "other",
+      "other",
+      "other",
+      "plants",
+      "meats",
+      "produce",
     ]);
     await seedDemoStand(db);
     await seedDemoStand(db);
     const again = await listProducts(db, stand!.id);
-    expect(again).toHaveLength(6);
+    expect(again).toHaveLength(8);
     const rows = await db.query<{ n: number }>(
       "select count(*)::int as n from stands where slug = $1",
       [DEMO_SLUG],
@@ -51,7 +64,7 @@ describe("demo stand", () => {
     expect(hash[0]!.owner_key_hash).toMatch(/^[a-f0-9]{64}$/);
   });
 
-  it("refuses card checkout and still allows a cash walkthrough invoice", async () => {
+  it("refuses card checkout and never writes demo invoices, sales, or holds", async () => {
     const db = await freshDb();
     setStripeForTests(null);
     const stand = (await standBySlug(db, DEMO_SLUG))!;
@@ -65,16 +78,64 @@ describe("demo stand", () => {
         { saveCard: false, buyerKey: null },
       ),
     ).rejects.toThrow(DEMO_CARD_REFUSED);
-    const inv = await createInvoice(db, stand, { lines: [{ productId: eggs.id, qty: 1 }] });
     await expect(
-      startCheckout(db, stand, inv, "https://honorstand.test", {
-        saveCard: false,
-        buyerKey: null,
+      createInvoice(db, stand, { lines: [{ productId: eggs.id, qty: 1 }] }),
+    ).rejects.toThrow(DEMO_NO_RECORDS);
+    await expect(
+      createHold(db, stand, {
+        itemId: eggs.id,
+        qty: 1,
+        windowId: eggs.id,
+        buyerName: "Pat",
+        buyerEmail: "pat@example.test",
       }),
-    ).rejects.toThrow(DEMO_CARD_REFUSED);
-    const found = await invoiceByToken(db, inv.token);
-    expect(found?.standId).toBe(stand.id);
-    expect(found?.invoice.status).toBe("open");
+    ).rejects.toThrow(DEMO_NO_RECORDS);
+    const invoices = await db.query<{ n: number }>(
+      "select count(*)::int as n from invoices where stand_id = $1",
+      [stand.id],
+    );
+    const holds = await db.query<{ n: number }>(
+      "select count(*)::int as n from preorder_orders where stand_id = $1",
+      [stand.id],
+    );
+    expect(invoices[0]!.n).toBe(0);
+    expect(holds[0]!.n).toBe(0);
+  });
+
+  it("cleanup migration deletes only demo stand invoices", async () => {
+    const db = await freshDb();
+    const demo = (await standBySlug(db, DEMO_SLUG))!;
+    const { stand: other } = await createStand(db, {
+      name: "Keep Sales",
+      timeZone: "UTC",
+      clientId: "keep-sales",
+    });
+    const otherEggs = await addProduct(db, other.id, { name: "Eggs", priceCents: 600 });
+    await createInvoice(db, other, { lines: [{ productId: otherEggs.id, qty: 1 }] });
+    await db.query(
+      `insert into invoices (id, stand_id, number, token, status, total_cents)
+       values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', $1, 1, 'demo-token-keep-out', 'open', 600)`,
+      [demo.id],
+    );
+    const { MIGRATIONS } = await import("@/db/migrations");
+    const cleanup = MIGRATIONS.find((m) => m.name === "011_demo_stand_cleanup")!;
+    for (const stmt of cleanup.sql
+      .split(/;\s*$/m)
+      .map((s) => s.trim())
+      .filter(Boolean)) {
+      await db.query(stmt);
+      await db.query(stmt);
+    }
+    const demoLeft = await db.query<{ n: number }>(
+      "select count(*)::int as n from invoices where stand_id = $1",
+      [demo.id],
+    );
+    const otherLeft = await db.query<{ n: number }>(
+      "select count(*)::int as n from invoices where stand_id = $1",
+      [other.id],
+    );
+    expect(demoLeft[0]!.n).toBe(0);
+    expect(otherLeft[0]!.n).toBe(1);
   });
 
   it("does not overwrite a farmer stand that already uses the demo slug", async () => {
