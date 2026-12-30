@@ -166,7 +166,9 @@ export async function updatePayments(db: Db, standId: string, input: unknown): P
 }
 
 export async function updateSign(db: Db, standId: string, input: unknown): Promise<Sign> {
-  const s = signSchema.parse(input);
+  const current = await standById(db, standId);
+  // Stand sign saves omit kit keys; keep the farmer's last kit choices.
+  const s = signSchema.parse({ ...(current?.sign ?? {}), ...asJsonObject(input) });
   await db.query("update stands set sign = $2 where id = $1", [standId, s]);
   return s;
 }

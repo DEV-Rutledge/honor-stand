@@ -55,6 +55,10 @@ export const signSchema = z
     taglineOverride: z.string().trim().max(80).default(""),
     useOwnColors: z.boolean().default(false),
     showPhoto: z.boolean().default(true),
+    kitTarget: z.enum(["buyer", "today"]).default("buyer"),
+    kitSteps: z.boolean().default(true),
+    kitMascot: z.boolean().default(false),
+    kitPaper: z.enum(["letter", "a4"]).default("letter"),
   })
   .refine((s) => contrast(s.bg, s.fg) >= MIN_SIGN_CONTRAST, {
     message:
@@ -74,6 +78,10 @@ export const defaultSign = (standName: string): Sign => ({
   taglineOverride: "",
   useOwnColors: false,
   showPhoto: true,
+  kitTarget: "buyer",
+  kitSteps: true,
+  kitMascot: false,
+  kitPaper: "letter",
 });
 
 export const MAX_LOGO_BYTES = 300 * 1024;

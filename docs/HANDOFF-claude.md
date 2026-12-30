@@ -487,4 +487,32 @@ Farmers can try their own stand checkout without creating a real numbered invoic
 - Unit: test-sale labels, no invoice number in instructions, first real invoice is still #1.
 - E2e: one-tap start, cash walkthrough, tally/export stay empty, next real checkout is #1, card preview never opens mock Stripe, setup ready link, unsigned visitor redirected.
 
+## 2026-12-30 — Stand sign and QR kit
+
+Draft PR against latest `main` after PR #21 merged at `e0d2510`. **Do not merge or deploy without Ryan's yes.**
+
+Farmers can print a full stand kit from Print → **Sign & QR kit** (`/manage/print?tab=kit`): Letter or A4 full sign, half-sheet with a cut line, stand QR stickers, and price cards. Kit pieces say **Scan, pick, pay** and list three numbered steps. The existing Stand sign tab still says **Scan to shop & pay**. Product labels keep error correction M and `margin: 2`. Kit QR codes are SVG, error correction Q, quiet zone 4 modules, black on white, and point at clean `/s/<slug>` URLs (optional `/today`) with no tracking parameters.
+
+### Defaults Ryan accepted
+
+- Mascot on the sign is optional and off by default. The 512 px idle PNG is `public/mascot/mascot-idle-512.png`.
+- Public demo kit: `/s/sunny-acres/kit` (and `/s/demo/kit`). Read-only, `noindex`, 404 for any other slug.
+- Wood stays `#684828`.
+- Per-item price cards ship in v1. Per-category cards appear when the stand uses stall sections.
+
+### Data
+
+- No migration. Kit choices live in `stands.sign`: `kitTarget`, `kitSteps`, `kitMascot`, `kitPaper`. Missing keys get defaults so old signs keep working. `showPayments` is shared with the Stand sign tab. Saving the old sign form keeps the kit keys.
+- If a later change needs a schema migration, use `012`. Main already has `010_product_categories` and `011_demo_stand_cleanup`.
+
+### Overlap
+
+- `docs/HANDOFF-claude.md` keeps the home-page, sections, support, and test-sale notes, then this kit section.
+- Setup step 4 keeps the test-sale ready link from #21 and adds the kit link.
+
+### Tests
+
+- Unit: kit defaults, old sign JSON, URL builder, payment lines, QR options, decode at print size, layouts, contrast.
+- E2e: kit tab, pieces, target, payment toggle, print media, setup link and `printedAt`, demo kit and 404, no third-party requests. Existing sign and label tests stay in place.
+
 Do not merge, push to main, or deploy without Ryan's yes.

@@ -8,19 +8,9 @@ import { PrintPages } from "./label-designer";
 import { card, input, label as labelCls } from "@/components/chrome";
 import { Button } from "@/components/ui/button";
 import { BRAND_DEFAULTS, POWERED_BY } from "@/lib/brand-defaults";
+import { paymentLines } from "@/lib/kit";
+import type { Payments } from "@/lib/payments";
 import { contrast, MIN_SIGN_CONTRAST, SIGN_SIZES, SIGN_THEMES, type Sign } from "@/lib/sign";
-
-type Payments = { venmo: string; cashapp: string; paypal: string; square: string; cash: boolean };
-
-function paymentLines(p: Payments): string[] {
-  const out: string[] = [];
-  if (p.venmo) out.push(`Venmo @${p.venmo}`);
-  if (p.cashapp) out.push(`Cash App $${p.cashapp}`);
-  if (p.paypal) out.push(`PayPal ${p.paypal}`);
-  if (p.square) out.push("Card");
-  if (p.cash) out.push("Cash");
-  return out;
-}
 
 export function SignDesigner({
   slug,
