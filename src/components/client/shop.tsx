@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { call } from "./api";
 import { PreorderShop, type ShopPreorderItem } from "./preorder-shop";
 import { Scanner } from "./scanner";
@@ -61,6 +61,7 @@ export function Shop({
   preorderItems = [],
   preorderCancelNote = "",
   timeZone = "America/Chicago",
+  footer,
 }: {
   slug: string;
   items: ShopItem[];
@@ -73,6 +74,7 @@ export function Shop({
   preorderItems?: (ShopPreorderItem & { category: string })[];
   preorderCancelNote?: string;
   timeZone?: string;
+  footer?: ReactNode;
 }) {
   const router = useRouter();
   const key = `hs-cart:${slug}`;
@@ -491,6 +493,7 @@ export function Shop({
           )}
         </>
       )}
+      {footer}
     </div>
 
       <div

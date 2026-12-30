@@ -79,7 +79,9 @@ export default async function StandPage({ params, searchParams }: PageProps<"/s/
 
   return (
     <BrandSurface brand={brand}>
-      <div className={brand.applied ? "flex min-h-0 flex-1 flex-col" : "flex min-h-dvh flex-col"}>
+      <div
+        className="flex h-dvh flex-col overflow-hidden"
+      >
       <BuyerHeader
         brand={brand}
         name={stand.name}
@@ -125,6 +127,19 @@ export default async function StandPage({ params, searchParams }: PageProps<"/s/
             initialSection={initialSection}
             preorderCancelNote={stand.preorderCancelNote}
             timeZone={stand.timeZone}
+            footer={
+              <>
+                <p className="mt-4">
+                  <Link
+                    href={`/s/${stand.slug}/today`}
+                    className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                  >
+                    Share what&apos;s here today
+                  </Link>
+                </p>
+                <PoweredBy brand={brand} />
+              </>
+            }
             preorderItems={catalog.map((it) => ({
               id: it.id,
               name: it.name,
@@ -147,15 +162,19 @@ export default async function StandPage({ params, searchParams }: PageProps<"/s/
             }))}
           />
         )}
-        <p className="mt-4">
-          <Link
-            href={`/s/${stand.slug}/today`}
-            className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
-          >
-            Share what&apos;s here today
-          </Link>
-        </p>
-        <PoweredBy brand={brand} />
+        {items.length === 0 && (
+          <>
+            <p className="mt-4">
+              <Link
+                href={`/s/${stand.slug}/today`}
+                className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+              >
+                Share what&apos;s here today
+              </Link>
+            </p>
+            <PoweredBy brand={brand} />
+          </>
+        )}
       </main>
       </div>
     </BrandSurface>

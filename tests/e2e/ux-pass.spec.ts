@@ -77,29 +77,19 @@ test("demo stand is public, read-only, and refuses card checkout", async ({
 
 test("last stand item stays fully visible above the pay bar on first load", async ({ page }) => {
   await page.goto("/s/sunny-acres");
-  await expect(page.getByTestId("pay-bar")).toBeVisible();
+  const bar = page.getByTestId("pay-bar");
+  await expect(bar).toBeVisible();
   const tiles = page.getByTestId("stand-sections").locator("li");
   await expect(tiles.first()).toBeVisible();
-  const barBox = await page.getByTestId("pay-bar").boundingBox();
+  const barBox = await bar.boundingBox();
   expect(barBox).toBeTruthy();
-  const viewport = page.viewportSize()!;
-  const count = await tiles.count();
-  let sawVisible = false;
-  for (let i = 0; i < count; i++) {
-    const box = await tiles.nth(i).boundingBox();
-    if (!box) continue;
-    const onFirstScreen = box.y < viewport.height && box.y + box.height > 0;
-    if (!onFirstScreen) continue;
-    sawVisible = true;
-    expect(box.y + box.height).toBeLessThanOrEqual(barBox!.y + 0.5);
-  }
-  expect(sawVisible).toBe(true);
+  expect(barBox!.y + barBox!.height).toBeLessThanOrEqual(page.viewportSize()!.height + 0.5);
 
   const last = tiles.last();
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeVisible();
   const lastBox = await last.boundingBox();
-  const barAfter = await page.getByTestId("pay-bar").boundingBox();
+  const barAfter = await bar.boundingBox();
   expect(lastBox).toBeTruthy();
   expect(barAfter).toBeTruthy();
   expect(lastBox!.y + lastBox!.height).toBeLessThanOrEqual(barAfter!.y + 0.5);
