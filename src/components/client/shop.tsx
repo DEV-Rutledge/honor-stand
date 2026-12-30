@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { call } from "./api";
 import { PreorderShop, type ShopPreorderItem } from "./preorder-shop";
 import { Scanner } from "./scanner";
+import { TestSalePaySheet } from "./test-sale-shop";
 import { SectionGrid } from "@/components/section-tile";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,6 +58,8 @@ export function Shop({
   payments,
   methods,
   demo = false,
+  testSale = false,
+  shopPath,
   initialSection = null,
   preorderItems = [],
   preorderCancelNote = "",
@@ -70,6 +73,8 @@ export function Shop({
   payments: Payments;
   methods: ShopMethod[];
   demo?: boolean;
+  testSale?: boolean;
+  shopPath?: string;
   initialSection?: string | null;
   preorderItems?: (ShopPreorderItem & { category: string })[];
   preorderCancelNote?: string;
@@ -77,7 +82,8 @@ export function Shop({
   footer?: ReactNode;
 }) {
   const router = useRouter();
-  const key = `hs-cart:${slug}`;
+  const path = shopPath ?? `/s/${slug}`;
+  const key = testSale ? `hs-test-cart:${slug}` : `hs-cart:${slug}`;
   const invKey = `hs-invoice:${slug}`;
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const [cart, setCart] = useState<Cart>({});
@@ -90,6 +96,8 @@ export function Shop({
   const [sheet, setSheet] = useState(false);
   const [demoPreview, setDemoPreview] = useState(false);
   const [demoPick, setDemoPick] = useState<string | null>(null);
+  const [testPreview, setTestPreview] = useState(false);
+  const [testDone, setTestDone] = useState(false);
   const [openSection, setOpenSection] = useState<string | null>(initialSection);
   const sectionHeading = useRef<HTMLHeadingElement>(null);
   const [invoice, setInvoice] = useState<{ token: string; number: number } | null>(null);
@@ -143,18 +151,20 @@ export function Shop({
       history.replaceState(null, "", url.pathname + url.search);
     }
     let held: { token: string; number: number } | null = null;
-    try {
-      const rawInv = JSON.parse(sessionStorage.getItem(invKey) ?? "null") as unknown;
-      if (
-        rawInv &&
-        typeof rawInv === "object" &&
-        typeof (rawInv as { token?: unknown }).token === "string" &&
-        typeof (rawInv as { number?: unknown }).number === "number"
-      ) {
-        held = rawInv as { token: string; number: number };
+    if (!testSale) {
+      try {
+        const rawInv = JSON.parse(sessionStorage.getItem(invKey) ?? "null") as unknown;
+        if (
+          rawInv &&
+          typeof rawInv === "object" &&
+          typeof (rawInv as { token?: unknown }).token === "string" &&
+          typeof (rawInv as { number?: unknown }).number === "number"
+        ) {
+          held = rawInv as { token: string; number: number };
+        }
+      } catch {
+        held = null;
       }
-    } catch {
-      held = null;
     }
     Promise.resolve().then(() => {
       save(stored);
@@ -163,7 +173,7 @@ export function Shop({
       if (nextSection) setOpenSection(nextSection);
       setLoaded(true);
     });
-  }, [byId, invKey, items, key, save]);
+  }, [byId, invKey, items, key, save, testSale]);
 
   useEffect(() => {
     if (!loaded || !addedId.current) return;
@@ -194,7 +204,11 @@ export function Shop({
       try {
         const u = new URL(text);
         const id = u.searchParams.get("i");
-        if (u.origin !== window.location.origin || u.pathname !== `/s/${slug}` || !id) {
+        if (
+          u.origin !== window.location.origin ||
+          (u.pathname !== `/s/${slug}` && u.pathname !== path) ||
+          !id
+        ) {
           setToast("That code isn't a label from this stand.");
           return;
         }
@@ -213,7 +227,7 @@ export function Shop({
         setToast("That code isn't a label from this stand.");
       }
     },
-    [byId, key, slug],
+    [byId, key, path, slug],
   );
 
   const lines = Object.entries(cart).filter(([id]) => byId.has(id));
@@ -338,7 +352,7 @@ export function Shop({
     router.push(`/i/${invoice.token}`);
   }
 
-  const offerCard = cardReady && total >= 50 && !demo;
+  const offerCard = cardReady && total >= 50 && !demo && !testSale;
   const totalLabel = money(total);
 
   useEffect(() => {
@@ -370,6 +384,39 @@ export function Shop({
 
   void barHeight;
 
+  if (testSale && testDone) {
+    return (
+      <section
+        className="flex flex-col gap-4 rounded-lg border-2 border-primary bg-card p-4"
+        data-testid="test-sale-done"
+        aria-labelledby="test-sale-done-title"
+      >
+        <h2 id="test-sale-done-title" className="text-2xl font-semibold">
+          Test sale, no charge
+        </h2>
+        <p className="text-lg">Test sale complete. No charge. Nothing was saved to your sales.</p>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <a
+            href="/manage"
+            className="inline-flex h-14 items-center justify-center rounded-lg bg-primary px-5 text-base font-medium text-primary-foreground"
+          >
+            Back to sales
+          </a>
+          <Button
+            variant="outline"
+            className="h-14 text-base"
+            onClick={() => {
+              setTestDone(false);
+              save({});
+            }}
+          >
+            Try another test sale
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
@@ -386,13 +433,15 @@ export function Shop({
           {toast}
         </p>
       )}
-      {!skipSections && !activeSection && <SectionGrid slug={slug} sections={sections} />}
+      {!skipSections && !activeSection && (
+        <SectionGrid slug={slug} sections={sections} basePath={testSale ? path : undefined} />
+      )}
       {(skipSections || activeSection) && (
         <>
           {activeSection && (
             <div className="flex flex-col gap-2">
               <a
-                href={`/s/${slug}`}
+                href={path}
                 className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
               >
                 Back to the stand
@@ -527,7 +576,18 @@ export function Shop({
                 size="lg"
                 className="h-14 px-6 text-base"
                 disabled={count === 0 || busy}
-                onClick={demo ? () => { setDemoPreview(true); setDemoPick(null); } : offerCard ? payCard : openSheet}
+                onClick={
+                  demo
+                    ? () => {
+                        setDemoPreview(true);
+                        setDemoPick(null);
+                      }
+                    : testSale
+                      ? () => setTestPreview(true)
+                      : offerCard
+                        ? payCard
+                        : openSheet
+                }
               >
                 {busy ? "One moment…" : `Pay ${totalLabel}`}
               </Button>
@@ -560,6 +620,21 @@ export function Shop({
             </div>
           )}
         </div>
+
+      {testSale && testPreview && (
+        <TestSalePaySheet
+          totalLabel={totalLabel}
+          cardReady={cardReady && total >= 50}
+          payments={payments}
+          methods={methods}
+          onClose={() => setTestPreview(false)}
+          onDone={() => {
+            setTestPreview(false);
+            save({});
+            setTestDone(true);
+          }}
+        />
+      )}
 
       {demoPreview && (
         <div
