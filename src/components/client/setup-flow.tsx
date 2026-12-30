@@ -389,6 +389,12 @@ export function SetupFlow({
               View my stand page
             </Link>
             <Link
+              className="inline-flex h-12 items-center justify-center rounded-lg bg-primary px-5 font-medium text-primary-foreground"
+              href={`/s/${slug}/test`}
+            >
+              Try a test sale
+            </Link>
+            <Link
               className="inline-flex min-h-12 items-center font-medium text-primary underline underline-offset-4"
               href="/manage"
             >
