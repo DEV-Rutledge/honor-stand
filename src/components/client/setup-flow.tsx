@@ -9,6 +9,7 @@ import { ProductList, type ProductView } from "./product-editor";
 import { SignDesigner } from "./sign-designer";
 import { StripeConnect, type StripeUiStatus } from "./stripe-connect";
 import { card } from "@/components/chrome";
+import { FarmerHelpNote } from "@/components/support-mail";
 import { Button } from "@/components/ui/button";
 import type { Payments } from "@/lib/payments";
 import type { SetupProgress, SetupStepId } from "@/lib/setup";
@@ -115,9 +116,7 @@ export function SetupFlow({
           aria-valuemax={progress.total}
           aria-valuenow={progress.doneCount}
           aria-valuetext={
-            step === "ready"
-              ? "Your stand is ready"
-              : `Step ${shown} of ${progress.total}`
+            step === "ready" ? "Your stand is ready" : `Step ${shown} of ${progress.total}`
           }
         >
           <div
@@ -176,7 +175,12 @@ export function SetupFlow({
             >
               Continue
             </Button>
-            <Button variant="outline" className="h-12" disabled={busy} onClick={() => void skip("items")}>
+            <Button
+              variant="outline"
+              className="h-12"
+              disabled={busy}
+              onClick={() => void skip("items")}
+            >
               I&apos;ll add items later
             </Button>
           </div>
@@ -230,7 +234,9 @@ export function SetupFlow({
           </h1>
           {stripe.configured && (
             <div className={`${card} flex flex-col gap-3`}>
-              <h2 className="text-xl font-semibold">Take card, Apple Pay and Google Pay with Stripe</h2>
+              <h2 className="text-xl font-semibold">
+                Take card, Apple Pay and Google Pay with Stripe
+              </h2>
               <p>
                 Stripe is a payment company that handles card payments. You get{" "}
                 <strong>your own Stripe account</strong>, in your name. Honor Stand never holds your
@@ -247,8 +253,8 @@ export function SetupFlow({
               </p>
               <p>
                 <strong>If you stop partway:</strong> nothing is lost. Come back here and tap{" "}
-                <strong>Finish setting up Stripe</strong> to pick up where you left off. Until Stripe
-                says your account can take payments, buyers can still pay with cash or Venmo.
+                <strong>Finish setting up Stripe</strong> to pick up where you left off. Until
+                Stripe says your account can take payments, buyers can still pay with cash or Venmo.
               </p>
               {stripeReturn && stripe.chargesEnabled && (
                 <p role="status" className="font-medium">
@@ -271,7 +277,12 @@ export function SetupFlow({
           )}
           <PaymentsForm initial={payments} compact />
           <div className="flex flex-wrap gap-3">
-            <Button size="lg" className="h-12" disabled={busy} onClick={() => void continueFrom("pay")}>
+            <Button
+              size="lg"
+              className="h-12"
+              disabled={busy}
+              onClick={() => void continueFrom("pay")}
+            >
               Continue
             </Button>
             <Button
@@ -344,7 +355,12 @@ export function SetupFlow({
             >
               Print sign
             </Button>
-            <Button variant="outline" className="h-12" disabled={busy} onClick={() => void skip("print")}>
+            <Button
+              variant="outline"
+              className="h-12"
+              disabled={busy}
+              onClick={() => void skip("print")}
+            >
               I&apos;ll print later
             </Button>
             <Button variant="ghost" className="h-12" onClick={() => setStep("pay")}>
@@ -429,18 +445,25 @@ export function SetupFlow({
       )}
 
       {step !== "items" && step !== "print" && step !== "ready" && (
-        <Button variant="ghost" className="h-12 self-start" onClick={() => setStep(ids[Math.max(0, index - 1)]!)}>
+        <Button
+          variant="ghost"
+          className="h-12 self-start"
+          onClick={() => setStep(ids[Math.max(0, index - 1)]!)}
+        >
           Back
         </Button>
       )}
       {step === "items" && (
-        <p className="text-sm text-muted-foreground">Your stand is created. Next, add what you sell.</p>
+        <p className="text-sm text-muted-foreground">
+          Your stand is created. Next, add what you sell.
+        </p>
       )}
       {error && (
         <p role="alert" className="font-medium text-[#8a1c14]">
           {error}
         </p>
       )}
+      <FarmerHelpNote className="text-sm text-muted-foreground" />
     </div>
   );
 }
