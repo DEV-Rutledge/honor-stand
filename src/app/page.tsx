@@ -13,11 +13,11 @@ const steps = [
   ],
   [
     "Buyers scan and pay you",
-    "They see today's prices, add what they took, and pay with Venmo, Cash App, PayPal, Square or cash. The total is filled in for them.",
+    "They scan the QR sign, see today's prices, and pay by card, Apple Pay, Google Pay or Link on your own Stripe account. Or they pay with Venmo, Cash App, PayPal, Square or cash. The total is filled in for them.",
   ],
   [
     "You see every sale",
-    "Each checkout is a numbered invoice with the items. Check off payments as they land, and spot the ones that didn't.",
+    "Each checkout is a numbered invoice. Card payments mark themselves received. Cash and Venmo you check off as they land. The daily tally shows Expected, Received and Short.",
   ],
 ];
 
@@ -29,8 +29,10 @@ export default function Home() {
           A checkout for your honor stand.
         </h1>
         <p className="mt-4 max-w-prose text-lg text-muted-foreground">
-          Free. No app for buyers to install, no monthly fee, no account for you to set up. Payments
-          go straight to your own Venmo, Cash App, PayPal or Square.
+          Free. Start a stand on your phone and sign in with your owner card. Buyers scan your QR
+          sign and pay you. Card, Apple Pay, Google Pay and Link go to your own Stripe account. The
+          money goes straight to you. Honor Stand never holds it and takes no cut. No app for buyers
+          to install, and no monthly fee.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
