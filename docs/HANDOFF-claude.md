@@ -448,3 +448,9 @@ Buyers on `/s/<stand>` see stall sections when a stand has more than 6 items and
 - E2e: open/close section, cart across back, pay bar, tiny stand, demo preview, first-load last tile clear of the bar, keyboard focus.
 
 Do not merge, push to `main`, or deploy without Ryan's yes.
+
+## 2026-12-30 — Support contact
+
+Draft PR against latest `main`. **Do not merge or deploy without Ryan's yes.**
+
+Farmers can email `ryan@rutledgelogic.com` (mailto subject **Honor Stand help**). The address lives in `src/lib/support.ts`. It shows on the public and owner footers, Settings **Help & support**, the setup flow, and Stripe/payments owner errors. Buyer stand pages do not get a payment-dispute contact; not-found says to contact the farmer for a purchase.

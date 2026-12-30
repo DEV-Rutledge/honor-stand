@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FeedbackMascot } from "@/components/client/feedback-mascot";
+import { SupportMail } from "@/components/support-mail";
 import { BRAND_DEFAULTS } from "@/lib/brand-defaults";
 
 const farmOwner = !BRAND_DEFAULTS.ownerAppKeepsCurrentLook;
@@ -29,7 +30,10 @@ export function OwnerSigninHeader({ children }: { children?: React.ReactNode }) 
     <header>
       <div className="owner-header px-5 py-8 md:py-12">
         <div className="mx-auto max-w-3xl">
-          <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium underline-offset-4">
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center text-sm font-medium underline-offset-4"
+          >
             Honor Stand
           </Link>
           {children}
@@ -58,7 +62,7 @@ function FooterLinks() {
       <Link className="underline underline-offset-4" href="/privacy">
         Privacy
       </Link>
-      .
+      . Need help with Honor Stand? Email <SupportMail />.
     </>
   );
 }

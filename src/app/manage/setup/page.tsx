@@ -41,7 +41,7 @@ export default async function SetupPage({ searchParams }: PageProps<"/manage/set
         : q.stripe === "config"
           ? new StripeNotConfigured().message
           : q.stripe === "error"
-            ? "Couldn't start Stripe setup. Try again."
+            ? "Couldn't start Stripe setup. Try again, or contact support."
             : null;
   let stripe;
   try {
