@@ -79,6 +79,7 @@ export default async function StandPage({ params, searchParams }: PageProps<"/s/
 
   return (
     <BrandSurface brand={brand}>
+      <div className={brand.applied ? "flex min-h-0 flex-1 flex-col" : "flex min-h-dvh flex-col"}>
       <BuyerHeader
         brand={brand}
         name={stand.name}
@@ -86,7 +87,7 @@ export default async function StandPage({ params, searchParams }: PageProps<"/s/
         logoSrc={logoSrc}
       />
       <main
-        className={`mx-auto w-full flex-1 px-4 py-5 md:px-5 ${grouped ? "max-w-[1040px]" : "max-w-3xl"}`}
+        className={`mx-auto flex w-full min-h-0 flex-1 flex-col px-4 py-5 md:px-5 ${grouped ? "max-w-[1040px]" : "max-w-3xl"}`}
       >
         {stand.isDemo && (
           <p
@@ -146,7 +147,7 @@ export default async function StandPage({ params, searchParams }: PageProps<"/s/
             }))}
           />
         )}
-        <p className="mt-4 shop-clear-paybar">
+        <p className="mt-4">
           <Link
             href={`/s/${stand.slug}/today`}
             className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
@@ -156,6 +157,7 @@ export default async function StandPage({ params, searchParams }: PageProps<"/s/
         </p>
         <PoweredBy brand={brand} />
       </main>
+      </div>
     </BrandSurface>
   );
 }

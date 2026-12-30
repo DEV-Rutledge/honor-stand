@@ -366,12 +366,11 @@ export function Shop({
     if (activeSection) sectionHeading.current?.focus();
   }, [activeSection]);
 
-  const payPad = {
-    paddingBottom: `calc(max(${Math.max(barHeight, 1)}px, 12rem) + env(safe-area-inset-bottom, 0px))`,
-  };
+  void barHeight;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
       <Button
         size="lg"
         variant="outline"
@@ -410,10 +409,9 @@ export function Shop({
             <p className="rounded-lg border bg-card px-3 py-2 text-base">{COMPLIANCE_ACK_TEXT}</p>
           )}
           <ul
-            className="shop-clear-paybar flex flex-col gap-3"
+            className="flex flex-col gap-3"
             aria-label="For sale"
             data-testid="for-sale"
-            style={payPad}
           >
             {visibleItems.map((it) => {
               const q = cart[it.id] ?? 0;
@@ -481,7 +479,7 @@ export function Shop({
             })}
           </ul>
           {sectionPreorders.length > 0 && (
-            <div className="shop-clear-paybar" style={payPad}>
+            <div>
               <h3 className="mb-2 text-lg font-semibold">Reserve ahead</h3>
               <PreorderShop
                 slug={slug}
@@ -493,11 +491,12 @@ export function Shop({
           )}
         </>
       )}
+    </div>
 
       <div
           ref={barRef}
           data-testid="pay-bar"
-          className="fixed inset-x-0 bottom-0 z-40 border-t bg-card p-4 shadow-lg"
+          className="z-40 shrink-0 border-t bg-card p-4 shadow-lg"
           style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
         >
           <div className="mx-auto flex max-w-3xl flex-col gap-2">

@@ -77,7 +77,7 @@ export function SectionGrid({
   sections: GroupedSection<Categorizable>[];
 }) {
   return (
-    <ul className="stand-tile-grid shop-clear-paybar" aria-label="Stand sections" data-testid="stand-sections">
+    <ul className="stand-tile-grid" aria-label="Stand sections" data-testid="stand-sections">
       {sections.map((section) => (
         <li key={section.key}>
           <SectionTile slug={slug} section={section} />
