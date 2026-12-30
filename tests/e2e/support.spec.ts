@@ -28,8 +28,9 @@ test("support mailto shows for farmers and on the public footer, not on buyer st
   await expect(page.locator("footer").getByRole("link", { name: SUPPORT_EMAIL })).toBeVisible();
 
   await page.goto("/manage/payments?stripe=permission");
-  await expect(page.getByRole("alert")).toContainText("Contact support");
-  await expect(page.getByRole("alert")).toContainText(SUPPORT_EMAIL);
+  const stripeAlert = page.locator("p[role='alert']");
+  await expect(stripeAlert).toContainText("Contact support");
+  await expect(stripeAlert).toContainText(SUPPORT_EMAIL);
   await expect(page.getByText("Contact support:")).toBeVisible();
 
   const buyer = await buyerPage(browser, baseURL);
