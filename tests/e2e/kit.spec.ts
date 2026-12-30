@@ -128,7 +128,8 @@ test("demo kit is public and read-only; other slugs 404", async ({ page, browser
   await page.getByRole("radio", { name: "Price cards" }).check();
   await expect(page.locator("[data-price-card]").first()).toContainText("Eggs (dozen)");
   await page.getByRole("radio", { name: "One category per card" }).check();
-  await expect(page.locator("[data-category-card]").first()).toContainText("Eggs");
+  await expect(page.locator("[data-category-card]").first()).toContainText("Meats");
+  await expect(page.locator("[data-category-card]").first()).toContainText("Ground beef");
   expect(writes).toEqual([]);
   expect(thirdParty).toEqual([]);
 
