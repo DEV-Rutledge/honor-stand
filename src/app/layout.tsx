@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/space-grotesk";
+import "@fontsource/karla/latin-700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

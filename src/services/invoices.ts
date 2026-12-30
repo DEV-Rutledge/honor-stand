@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Db } from "@/db";
 import { newId, newInvoiceToken } from "@/lib/keys";
 import { enabledMethods, METHODS, type Method, type Payments } from "@/lib/payments";
+import { DEMO_NO_RECORDS } from "@/lib/demo";
 import { bumpLiveVersion } from "./live-version";
 import { NotFound } from "./products";
 import { allow } from "./rate-limit";
@@ -107,6 +108,7 @@ export const cartSchema = z.object({
  * Sold-out items can still be paid for: at an honor stand the buyer already has them in hand.
  */
 export async function createInvoice(db: Db, stand: Stand, input: unknown): Promise<Invoice> {
+  if (stand.isDemo) throw new Error(DEMO_NO_RECORDS);
   const cart = cartSchema.parse(input);
   if (!(await allow(db, `invoice:${stand.id}`, 20, 60))) {
     throw new RateLimited("This stand is very busy. Wait a minute and try again.");

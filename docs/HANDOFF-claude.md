@@ -415,6 +415,40 @@ The public home page still said there was no account to set up and that buyers p
 
 Do not merge, push to `main`, or deploy without Ryan's yes.
 
+## 2026-12-30 — Browsable farm-stand buyer page
+
+Draft PR https://github.com/DEV-Rutledge/honor-stand/pull/20 against latest `main` after PR #17 merged at `9e1cdef`. **Do not merge or deploy without Ryan's yes.**
+
+Buyers on `/s/<stand>` see stall sections when a stand has more than 6 items and more than one category. Tiny or single-section stands still show items directly. Cart and the sticky pay bar stay up across sections. Deep links use `?section=` (hash also works).
+
+### Data
+
+- Migration `010_product_categories`: nullable `products.category` and `products.category_label`. Uncategorized items display under Other. No keyword inference.
+- Migration `011_demo_stand_cleanup`: idempotent delete of invoices, sales, checkouts and holds tied only to demo stands.
+- Owner Products page has a section picker: Meats, Dairy, Eggs, Produce, Baked goods, Plants & flowers, Other, plus an optional custom label. Custom labels group after the fixed list and before Other.
+- Empty sections stay hidden. Fully sold-out sections sort last. No owner reordering in v1.
+- The `<= 6` skip counts every listed item, in stock or not.
+
+### Look and retune
+
+- Brand crate art lives in `public/sections/` (webp with png fallback). Config is `src/lib/sections.config.json`, wired through `src/lib/stand-sections.ts`.
+- Plants & flowers uses the empty crate and placeholder accent `#5E7A3A` until Brand sends an icon. Swap the plants entry in `stand-sections.ts`.
+- Sold-out tiles use the empty crate.
+- Tile frame, accents, Karla labels, hover and focus rings follow Brand's README. The farmer's stand color still drives only the header, awning band and cart button.
+- Live page `/s/<slug>/today` groups by the same sections when over the threshold.
+
+### Demo and pay bar
+
+- Demo stand `sunny-acres` never writes invoices, sales or holds. Card checkout stays refused. Pay opens a static preview labeled **Demo, no charge** (Card, Apple Pay/Google Pay, Link, Cash, Venmo) and never calls Stripe.
+- Pay-bar clearance uses CSS on first paint, including empty carts and safe-area inset.
+
+### Tests
+
+- Unit: category mapping, grouping, skip threshold, sold-out order, demo writes refused, cleanup migration.
+- E2e: open/close section, cart across back, pay bar, tiny stand, demo preview, first-load last tile clear of the bar, keyboard focus.
+
+Do not merge, push to `main`, or deploy without Ryan's yes.
+
 ## 2026-12-30 — Test-sale mode
 
 Draft PR against `main`. **Do not merge or deploy without Ryan's yes.**
@@ -428,20 +462,19 @@ Farmers can try their own stand checkout without creating a real numbered invoic
 3. Buyer-style cart on the farmer's real items and prices. Banner and pay sheet say **Test sale, no charge**.
 4. Card, Apple Pay / Google Pay, and Link are a static preview when card checkout is ready. No Stripe Checkout Session is created. Cash, Venmo, and the other saved options show their normal instructions, marked as a test, with `TEST` in place of an invoice number. Payment apps are not opened.
 5. Finish lands on **Test sale complete. No charge. Nothing was saved to your sales.** then **Back to sales**.
-6. No migration. Test sales are not written to Postgres. PR #20 uses `010_product_categories` and also currently has `011_demo_stand_cleanup`. This change does not take `010` or `011`. If a later follow-up needs a schema change, use the next free number after whatever is on `main` and on #20.
+6. No migration. Test sales are not written to Postgres. Main now has `010_product_categories` and `011_demo_stand_cleanup` from PR #20. This change does not take those numbers. If a later follow-up needs a schema change, use the next free number after `011`.
 
 ### Decisions
 
-- Separate test route, so `/s/<slug>` and `shop.tsx` stay unchanged. That limits merge conflicts with draft PR #20, which reworks the buyer page and adds a public demo pay preview.
+- Separate test route, so `/s/<slug>` and `shop.tsx` stay unchanged. PR #20's buyer sections stay on the public stand page. The test page keeps a simple item list.
 - Reuses #20's static pay-options preview idea (Card, Apple Pay / Google Pay, Link) for card, without copying the demo stand's "nothing is for sale" path.
 - Test mode does not open Venmo, Cash App, PayPal, Square, or Stripe, so a practice tap cannot move money.
 - Preorders stay behind their flag. No billing code.
 
-### Expected overlap with PR #20
+### Overlap with PR #20
 
-- `docs/HANDOFF-claude.md` (both append a section)
-- `src/app/manage/page.tsx` only if #20 also touches Sales
-- Buyer page `/s/<slug>` and `shop.tsx` are not edited here. If #20 lands first, this test route still works; after merge, optional follow-up is to reuse #20's section layout on the test page.
+- `docs/HANDOFF-claude.md` keeps #20's section and this test-sale section.
+- Buyer page `/s/<slug>` and `shop.tsx` stay as #20 left them. The owner test route still works beside that buyer page. Reusing the section layout on `/s/<slug>/test` is optional.
 
 ### Tests
 
