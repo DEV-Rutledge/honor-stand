@@ -3,6 +3,7 @@ import Link from "next/link";
 import { card, OwnerShell } from "@/components/chrome";
 import { SetupChecklist } from "@/components/client/setup-checklist";
 import { ShareTodayCard } from "@/components/client/share-today-card";
+import { TryTestSale } from "@/components/client/try-test-sale";
 import { StockCountForm } from "@/components/client/stock-count-form";
 import { InvoiceCard } from "@/components/invoice-card";
 import { getDb } from "@/db";
@@ -99,6 +100,16 @@ export default async function SalesPage({ searchParams }: PageProps<"/manage">) 
     >
       <div className="flex flex-col gap-6">
         <SetupChecklist progress={progress} />
+        <section className={`${card} flex flex-col gap-3`} aria-labelledby="try-test-sale">
+          <h2 id="try-test-sale" className="text-xl font-semibold">
+            Try a test sale
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Walk through checkout on your own stand. Test sale, no charge. It does not create an
+            invoice or change today&apos;s tally.
+          </p>
+          <TryTestSale slug={stand.slug} />
+        </section>
         <ShareTodayCard slug={stand.slug} standName={stand.name} origin={origin} live={live} />
         <div className="flex items-center gap-3" data-testid="tally-brand">
           {stand.hasLogo && (
