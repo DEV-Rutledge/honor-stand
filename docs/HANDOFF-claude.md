@@ -396,6 +396,25 @@ Ryan's `/manage` screenshot at 1280 px showed the helper floating mid-right. He 
 
 Do not merge, push to `main`, or deploy without Ryan's yes.
 
+## 2026-12-30 — Home page copy: owner sign-in, Stripe, cards
+
+Draft PR against latest `main`. **Do not merge or deploy without Ryan's yes.**
+
+The public home page still said there was no account to set up and that buyers paid only with Venmo, Cash App, PayPal, Square or cash. Launch posts start Dec 30 at 9 AM ET, so the landing copy needed to match how the app works now.
+
+### What changed
+
+- Home hero and steps now say farmers start a stand and sign in with an owner card; buyers scan the QR sign and pay by card, Apple Pay, Google Pay or Link on the farmer's own Stripe account, or with Venmo, Cash App, PayPal, Square or cash. Money goes straight to the farmer. Honor Stand never holds it and takes no cut. Daily tally is named. The product stays free, with no monthly fee.
+- Root metadata description (used for link previews) matches that story.
+- Other public pages were checked for the old "no account" claim. `/start`, `/privacy`, and `/manage/signin` did not repeat it. Buyer `/s/` pages were left alone.
+- Copy does not state a paid-tier price, promise offline checkout or live Stripe mode, or mention preorders.
+
+### Tests
+
+- Existing CI: lint, typecheck, unit, build, e2e. Home layout and CTAs are unchanged.
+
+Do not merge, push to `main`, or deploy without Ryan's yes.
+
 ## 2026-12-30 — Browsable farm-stand buyer page
 
 Draft PR https://github.com/DEV-Rutledge/honor-stand/pull/20 against latest `main` after PR #17 merged at `9e1cdef`. **Do not merge or deploy without Ryan's yes.**
