@@ -70,6 +70,8 @@ export async function livePublicForStand(db: Db, stand: Stand): Promise<LivePubl
           photoVersion: photo,
           availability: availabilityOf(product),
           label: availabilityLabel(product, settings.showCounts),
+          category: product.category,
+          categoryLabel: product.categoryLabel,
           ...(count !== undefined ? { count } : {}),
         };
       }),
@@ -101,6 +103,8 @@ export function publicLiveJson(live: LivePublic): LivePublic {
         photoVersion: item.photoVersion,
         availability: item.availability,
         label: item.label,
+        category: item.category ?? null,
+        categoryLabel: item.categoryLabel ?? null,
       };
       if (live.showCounts && item.count !== undefined) row.count = item.count;
       return row;

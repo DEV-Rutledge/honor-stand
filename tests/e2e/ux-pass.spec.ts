@@ -40,13 +40,20 @@ test("demo stand is public, read-only, and refuses card checkout", async ({
   await expect(page.getByText("Fresh from our farm")).toBeVisible();
   await expect(page.locator(".band-dark")).toHaveCount(0);
   await expect(page.getByRole("status")).toContainText("Demo stand");
+  await expect(page.getByRole("link", { name: "Eggs, 1 item" })).toBeVisible();
+  await page.getByRole("link", { name: "Eggs, 1 item" }).click();
   await expect(page.getByText("Eggs (dozen)")).toBeVisible();
   await page.getByRole("button", { name: "Add Eggs (dozen)" }).click();
   await expect(page.getByRole("button", { name: "Pay $6.00" })).toBeVisible();
   await expect(page.getByRole("button", { name: "I'll pay another way" })).toHaveCount(0);
   await page.getByRole("button", { name: "Pay $6.00" }).click();
-  await page.getByRole("button", { name: "I left cash in the box" }).click();
-  await expect(page.getByTestId("receipt")).toContainText("Demo, no charge");
+  await expect(page.getByTestId("demo-pay-preview")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Demo, no charge" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Card" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Apple Pay / Google Pay" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Link" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cash" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Venmo" })).toBeVisible();
 
   const origin = new URL(baseURL!).origin;
   const eggs = await page.request.get("/s/sunny-acres");
@@ -68,19 +75,24 @@ test("demo stand is public, read-only, and refuses card checkout", async ({
   await expect(other.getByRole("heading", { name: /couldn't find that stand/i })).toBeVisible();
 });
 
-test("last stand item stays fully visible above the pay bar", async ({ page }) => {
+test("last stand item stays fully visible above the pay bar on first load", async ({ page }) => {
   await page.goto("/s/sunny-acres");
-  const list = page.getByTestId("for-sale");
-  const last = list.locator("li").last();
-  await expect(last).toContainText("Fresh flowers (bunch)");
-  await expect(page.getByTestId("pay-bar")).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const bar = page.getByTestId("pay-bar");
+  await expect(bar).toBeVisible();
+  const tiles = page.getByTestId("stand-sections").locator("li");
+  await expect(tiles.first()).toBeVisible();
+  const barBox = await bar.boundingBox();
+  expect(barBox).toBeTruthy();
+  expect(barBox!.y + barBox!.height).toBeLessThanOrEqual(page.viewportSize()!.height + 0.5);
+
+  const last = tiles.last();
+  await last.scrollIntoViewIfNeeded();
   await expect(last).toBeVisible();
   const lastBox = await last.boundingBox();
-  const barBox = await page.getByTestId("pay-bar").boundingBox();
+  const barAfter = await bar.boundingBox();
   expect(lastBox).toBeTruthy();
-  expect(barBox).toBeTruthy();
-  expect(lastBox!.y + lastBox!.height).toBeLessThanOrEqual(barBox!.y + 0.5);
+  expect(barAfter).toBeTruthy();
+  expect(lastBox!.y + lastBox!.height).toBeLessThanOrEqual(barAfter!.y + 0.5);
 });
 
 test("card-ready cash path uses the sheet", async ({ page, browser, baseURL }) => {

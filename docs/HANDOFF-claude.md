@@ -414,3 +414,37 @@ The public home page still said there was no account to set up and that buyers p
 - Existing CI: lint, typecheck, unit, build, e2e. Home layout and CTAs are unchanged.
 
 Do not merge, push to `main`, or deploy without Ryan's yes.
+
+## 2026-12-30 — Browsable farm-stand buyer page
+
+Draft PR https://github.com/DEV-Rutledge/honor-stand/pull/20 against latest `main` after PR #17 merged at `9e1cdef`. **Do not merge or deploy without Ryan's yes.**
+
+Buyers on `/s/<stand>` see stall sections when a stand has more than 6 items and more than one category. Tiny or single-section stands still show items directly. Cart and the sticky pay bar stay up across sections. Deep links use `?section=` (hash also works).
+
+### Data
+
+- Migration `010_product_categories`: nullable `products.category` and `products.category_label`. Uncategorized items display under Other. No keyword inference.
+- Migration `011_demo_stand_cleanup`: idempotent delete of invoices, sales, checkouts and holds tied only to demo stands.
+- Owner Products page has a section picker: Meats, Dairy, Eggs, Produce, Baked goods, Plants & flowers, Other, plus an optional custom label. Custom labels group after the fixed list and before Other.
+- Empty sections stay hidden. Fully sold-out sections sort last. No owner reordering in v1.
+- The `<= 6` skip counts every listed item, in stock or not.
+
+### Look and retune
+
+- Brand crate art lives in `public/sections/` (webp with png fallback). Config is `src/lib/sections.config.json`, wired through `src/lib/stand-sections.ts`.
+- Plants & flowers uses the empty crate and placeholder accent `#5E7A3A` until Brand sends an icon. Swap the plants entry in `stand-sections.ts`.
+- Sold-out tiles use the empty crate.
+- Tile frame, accents, Karla labels, hover and focus rings follow Brand's README. The farmer's stand color still drives only the header, awning band and cart button.
+- Live page `/s/<slug>/today` groups by the same sections when over the threshold.
+
+### Demo and pay bar
+
+- Demo stand `sunny-acres` never writes invoices, sales or holds. Card checkout stays refused. Pay opens a static preview labeled **Demo, no charge** (Card, Apple Pay/Google Pay, Link, Cash, Venmo) and never calls Stripe.
+- Pay-bar clearance uses CSS on first paint, including empty carts and safe-area inset.
+
+### Tests
+
+- Unit: category mapping, grouping, skip threshold, sold-out order, demo writes refused, cleanup migration.
+- E2e: open/close section, cart across back, pay bar, tiny stand, demo preview, first-load last tile clear of the bar, keyboard focus.
+
+Do not merge, push to `main`, or deploy without Ryan's yes.

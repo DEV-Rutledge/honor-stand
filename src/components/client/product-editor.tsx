@@ -6,6 +6,8 @@ import { call } from "./api";
 import { card, input, label, smallInput } from "@/components/chrome";
 import { Button } from "@/components/ui/button";
 import { prepareItemPhoto } from "@/lib/photo-client";
+import { COMPLIANCE_ACK_TEXT } from "@/lib/preorder-flag";
+import { STAND_SECTIONS, type ProductCategoryId } from "@/lib/stand-sections";
 
 export type ProductView = {
   id: string;
@@ -16,6 +18,8 @@ export type ProductView = {
   soldOut: boolean;
   active: boolean;
   photoVersion?: string | null;
+  category?: ProductCategoryId | null;
+  categoryLabel?: string | null;
 };
 
 const toPriceText = (c: number) => (c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2));
@@ -43,6 +47,10 @@ function ProductForm({
   const [track, setTrack] = useState(product ? product.stock !== null : false);
   const [stock, setStock] = useState(product?.stock?.toString() ?? "");
   const [soldOut, setSoldOut] = useState(product?.soldOut ?? false);
+  const [category, setCategory] = useState<ProductCategoryId | "">(
+    product?.category ?? "other",
+  );
+  const [categoryLabel, setCategoryLabel] = useState(product?.categoryLabel ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const idp = product?.id ?? "new";
@@ -56,7 +64,15 @@ function ProductForm({
       if (!/^-?\d{1,6}$/.test(stock.trim())) return setError("Stock is a whole number");
       stockNum = Number(stock);
     }
-    const body = { name, priceCents, note, stock: stockNum, soldOut };
+    const body = {
+      name,
+      priceCents,
+      note,
+      stock: stockNum,
+      soldOut,
+      category: category || null,
+      categoryLabel: category === "custom" ? categoryLabel : null,
+    };
     setBusy(true);
     const r = product
       ? await call(`/api/manage/products/${product.id}`, "PATCH", {
@@ -73,6 +89,8 @@ function ProductForm({
       setNote("");
       setStock("");
       setTrack(false);
+      setCategory("other");
+      setCategoryLabel("");
     }
     onDone?.();
     router.refresh();
@@ -126,6 +144,42 @@ function ProductForm({
           placeholder="Brown eggs, collected this morning"
         />
       </div>
+      <div>
+        <label className={label} htmlFor={`cat-${idp}`}>
+          Section
+        </label>
+        <select
+          id={`cat-${idp}`}
+          className={input}
+          value={category}
+          onChange={(e) => setCategory(e.target.value as ProductCategoryId | "")}
+        >
+          {STAND_SECTIONS.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+          <option value="custom">Custom section</option>
+        </select>
+      </div>
+      {category === "custom" && (
+        <div>
+          <label className={label} htmlFor={`cat-label-${idp}`}>
+            Custom section name
+          </label>
+          <input
+            id={`cat-label-${idp}`}
+            className={input}
+            value={categoryLabel}
+            onChange={(e) => setCategoryLabel(e.target.value)}
+            maxLength={40}
+            placeholder="Honey"
+          />
+        </div>
+      )}
+      {(category === "meats" || category === "dairy") && (
+        <p className="text-sm text-muted-foreground">{COMPLIANCE_ACK_TEXT}</p>
+      )}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <label className="flex min-h-11 items-center gap-2">
           <input
@@ -228,6 +282,11 @@ export function ProductList({
                     ${toPriceText(p.priceCents)}
                     {p.stock !== null && ` · ${p.stock} in stock`}
                     {(p.soldOut || (p.stock !== null && p.stock <= 0)) && " · Sold out"}
+                    {` · ${
+                      p.category === "custom" && p.categoryLabel
+                        ? p.categoryLabel
+                        : STAND_SECTIONS.find((s) => s.id === p.category)?.label ?? "Other"
+                    }`}
                   </p>
                   <ItemPhotoControls product={p} />
                 </div>

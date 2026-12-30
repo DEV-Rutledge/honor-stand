@@ -54,6 +54,8 @@ export type LiveItem = {
   availability: Availability;
   label: string;
   count?: number;
+  category?: string | null;
+  categoryLabel?: string | null;
 };
 
 export type LivePublic = {

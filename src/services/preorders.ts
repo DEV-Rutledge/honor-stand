@@ -8,6 +8,7 @@ import {
   HOLD_GRACE_MS,
   preordersLiveForStand,
 } from "@/lib/preorder-flag";
+import { DEMO_NO_RECORDS } from "@/lib/demo";
 import { NotFound } from "./products";
 import { allow } from "./rate-limit";
 import { RateLimited, type Stand } from "./stands";
@@ -585,6 +586,7 @@ export async function createHold(
   input: unknown,
   opts: { source?: "buyer" | "farmer"; paidCents?: number; confirmedBy?: "owner" } = {},
 ): Promise<PreorderOrder> {
+  if (stand.isDemo) throw new Error(DEMO_NO_RECORDS);
   if (!preordersLiveForStand(stand) && opts.source !== "farmer") {
     throw new NotFound("Preorders aren't open on this stand");
   }
