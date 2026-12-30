@@ -52,7 +52,7 @@ test("owner starts a test sale in one tap and it never becomes a real invoice", 
   await expect(page.getByTestId("test-sale-done")).toContainText("Nothing was saved");
   expect(writes.filter((w) => /\/api\/s\/|\/api\/i\/|stripe|mock-stripe/.test(w))).toEqual([]);
 
-  await page.getByRole("link", { name: "Back to sales" }).click();
+  await page.getByTestId("test-sale-done").getByRole("link", { name: "Back to sales" }).click();
   await expect(page.getByTestId("tally-expected")).toHaveText("$0.00");
   await expect(page.getByTestId("tally-received")).toHaveText("$0.00");
   await expect(page.getByTestId("tally-short")).toHaveText("$0.00");
@@ -102,18 +102,12 @@ test("test sale page is owner-only and setup can start it", async ({ page, brows
   const { slug } = await startStand(page, "Setup Test Farm");
   await addProduct(page, "Jam", "7");
   await page.goto("/manage/setup");
-  for (let i = 0; i < 6; i++) {
-    if (await page.getByRole("heading", { name: "Your stand is ready." }).isVisible()) break;
-    if (await page.getByRole("button", { name: "Skip for now" }).isVisible()) {
-      await page.getByRole("button", { name: "Skip for now" }).click();
-    } else if (await page.getByRole("button", { name: "Cash only for now" }).isVisible()) {
-      await page.getByRole("button", { name: "Cash only for now" }).click();
-    } else if (await page.getByRole("button", { name: "I'll print later" }).isVisible()) {
-      await page.getByRole("button", { name: "I'll print later" }).click();
-    } else if (await page.getByRole("button", { name: "Continue" }).isVisible()) {
-      await page.getByRole("button", { name: "Continue" }).click();
-    }
-  }
+  await expect(page.getByRole("heading", { name: "Make it yours (optional)" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page.getByRole("heading", { name: "Choose how buyers pay you" })).toBeVisible();
+  await page.getByRole("button", { name: "Cash only for now" }).click();
+  await expect(page.getByRole("heading", { name: "Print your QR sign" })).toBeVisible();
+  await page.getByRole("button", { name: "I'll print later" }).click();
   await expect(page.getByRole("heading", { name: "Your stand is ready." })).toBeVisible();
   await page.getByRole("link", { name: "Try a test sale" }).click();
   await expect(page).toHaveURL(new RegExp(`/s/${slug}/test$`));

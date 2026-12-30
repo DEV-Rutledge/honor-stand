@@ -83,7 +83,7 @@ export default async function TestSalePage({ params }: PageProps<"/s/[slug]/test
             href="/manage"
             className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
           >
-            Back to sales
+            Leave test sale
           </Link>
         </p>
         <PoweredBy brand={brand} />

@@ -395,3 +395,38 @@ Ryan's `/manage` screenshot at 1280 px showed the helper floating mid-right. He 
 - E2e: bottom-right placement at 390 and 1280, stays put after scroll, reduced-motion stillness, click while walking, existing hide/restore path.
 
 Do not merge, push to `main`, or deploy without Ryan's yes.
+
+## 2026-12-30 — Test-sale mode
+
+Draft PR against `main`. **Do not merge or deploy without Ryan's yes.**
+
+Farmers can try their own stand checkout without creating a real numbered invoice. Test sales never use `next_invoice_no`, never change stock, and never appear in the daily tally, payments list, Needs checking, or CSV export.
+
+### Built
+
+1. Owner-only `/s/<slug>/test`. Signed-in owner of that stand only. Buyers who open the URL are sent to sign-in. The public demo stand stays closed.
+2. One tap **Try a test sale** on Sales and on the setup ready screen.
+3. Buyer-style cart on the farmer's real items and prices. Banner and pay sheet say **Test sale, no charge**.
+4. Card, Apple Pay / Google Pay, and Link are a static preview when card checkout is ready. No Stripe Checkout Session is created. Cash, Venmo, and the other saved options show their normal instructions, marked as a test, with `TEST` in place of an invoice number. Payment apps are not opened.
+5. Finish lands on **Test sale complete. No charge. Nothing was saved to your sales.** then **Back to sales**.
+6. No migration. Test sales are not written to Postgres. PR #20 uses `010_product_categories` and also currently has `011_demo_stand_cleanup`. This change does not take `010` or `011`. If a later follow-up needs a schema change, use the next free number after whatever is on `main` and on #20.
+
+### Decisions
+
+- Separate test route, so `/s/<slug>` and `shop.tsx` stay unchanged. That limits merge conflicts with draft PR #20, which reworks the buyer page and adds a public demo pay preview.
+- Reuses #20's static pay-options preview idea (Card, Apple Pay / Google Pay, Link) for card, without copying the demo stand's "nothing is for sale" path.
+- Test mode does not open Venmo, Cash App, PayPal, Square, or Stripe, so a practice tap cannot move money.
+- Preorders stay behind their flag. No billing code.
+
+### Expected overlap with PR #20
+
+- `docs/HANDOFF-claude.md` (both append a section)
+- `src/app/manage/page.tsx` only if #20 also touches Sales
+- Buyer page `/s/<slug>` and `shop.tsx` are not edited here. If #20 lands first, this test route still works; after merge, optional follow-up is to reuse #20's section layout on the test page.
+
+### Tests
+
+- Unit: test-sale labels, no invoice number in instructions, first real invoice is still #1.
+- E2e: one-tap start, cash walkthrough, tally/export stay empty, next real checkout is #1, card preview never opens mock Stripe, setup ready link, unsigned visitor redirected.
+
+Do not merge, push to main, or deploy without Ryan's yes.
