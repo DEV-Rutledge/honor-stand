@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { call } from "./api";
+import { PreorderShop, type ShopPreorderItem } from "./preorder-shop";
 import { Scanner } from "./scanner";
+import { SectionGrid } from "@/components/section-tile";
 import { Button } from "@/components/ui/button";
 import {
   METHOD_LABEL,
@@ -12,6 +14,15 @@ import {
   type BuyerMethod,
   type Payments,
 } from "@/lib/payments";
+import { COMPLIANCE_ACK_TEXT } from "@/lib/preorder-flag";
+import {
+  groupStandSections,
+  isRegulatedStandSection,
+  parseSectionParam,
+  preorderSectionKey,
+  resolveSection,
+  shouldSkipSections,
+} from "@/lib/stand-sections";
 
 export type ShopItem = {
   id: string;
@@ -19,6 +30,9 @@ export type ShopItem = {
   priceCents: number;
   note: string;
   soldOut: boolean;
+  category?: string | null;
+  categoryLabel?: string | null;
+  photoVersion?: string | null;
 };
 export type ShopMethod = { method: BuyerMethod; label: string; manualNote: boolean };
 type Cart = Record<string, number>;
@@ -43,6 +57,10 @@ export function Shop({
   payments,
   methods,
   demo = false,
+  initialSection = null,
+  preorderItems = [],
+  preorderCancelNote = "",
+  timeZone = "America/Chicago",
 }: {
   slug: string;
   items: ShopItem[];
@@ -51,6 +69,10 @@ export function Shop({
   payments: Payments;
   methods: ShopMethod[];
   demo?: boolean;
+  initialSection?: string | null;
+  preorderItems?: (ShopPreorderItem & { category: string })[];
+  preorderCancelNote?: string;
+  timeZone?: string;
 }) {
   const router = useRouter();
   const key = `hs-cart:${slug}`;
@@ -64,6 +86,10 @@ export function Shop({
   const [busy, setBusy] = useState(false);
   const [saveCard, setSaveCard] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const [demoPreview, setDemoPreview] = useState(false);
+  const [demoPick, setDemoPick] = useState<string | null>(null);
+  const [openSection, setOpenSection] = useState<string | null>(initialSection);
+  const sectionHeading = useRef<HTMLHeadingElement>(null);
   const [invoice, setInvoice] = useState<{ token: string; number: number } | null>(null);
   const [chosen, setChosen] = useState<ShopMethod | null>(null);
   const retryRef = useRef<(() => void) | null>(null);
@@ -98,12 +124,17 @@ export function Shop({
       stored = {};
     }
     const url = new URL(window.location.href);
+    const hash = url.hash.replace(/^#/, "");
+    const fromHash = parseSectionParam(hash.startsWith("section=") ? hash.slice(8) : hash);
+    const fromQuery = parseSectionParam(url.searchParams.get("section"));
     const add = url.searchParams.get("i");
     let msg: string | null = null;
+    let nextSection = fromQuery ?? fromHash;
     if (add && byId.has(add)) {
       stored = { ...stored, [add]: Math.min(MAX_QTY, (stored[add] ?? 0) + 1) };
       msg = `Added ${byId.get(add)!.name} to your cart`;
       addedId.current = add;
+      if (!shouldSkipSections(items)) nextSection = resolveSection(byId.get(add)!).key;
     } else if (add) msg = "That label isn't for sale here anymore.";
     if (add) {
       url.searchParams.delete("i");
@@ -127,9 +158,10 @@ export function Shop({
       save(stored);
       setInvoice(held);
       setToast(msg);
+      if (nextSection) setOpenSection(nextSection);
       setLoaded(true);
     });
-  }, [byId, invKey, key, save]);
+  }, [byId, invKey, items, key, save]);
 
   useEffect(() => {
     if (!loaded || !addedId.current) return;
@@ -139,15 +171,13 @@ export function Shop({
   }, [loaded]);
 
   useEffect(() => {
-    if (!loaded) return;
-    const el = barRef.current;
-    if (!el) return;
-    const sync = () => setBarHeight(el.getBoundingClientRect().height);
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [loaded]);
+    const onPop = () => {
+      const url = new URL(window.location.href);
+      setOpenSection(parseSectionParam(url.searchParams.get("section")));
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   const change = (id: string, by: number) => {
     const q = Math.max(0, Math.min(MAX_QTY, (cart[id] ?? 0) + by));
@@ -309,6 +339,37 @@ export function Shop({
   const offerCard = cardReady && total >= 50 && !demo;
   const totalLabel = money(total);
 
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const sync = () => setBarHeight(el.getBoundingClientRect().height);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [offerCard, saveCardEnabled, demoPreview]);
+  const skipSections = shouldSkipSections(items);
+  const sections = groupStandSections(items);
+  const activeSection =
+    !skipSections && openSection ? sections.find((s) => s.key === openSection) ?? null : null;
+  const visibleItems = activeSection ? activeSection.items : skipSections ? items : [];
+  const sectionPreorders = activeSection
+    ? preorderItems.filter((p) => preorderSectionKey(p.category) === activeSection.key)
+    : skipSections
+      ? preorderItems
+      : [];
+  const showRegulated =
+    (activeSection && isRegulatedStandSection(activeSection.key)) ||
+    sectionPreorders.some((p) => p.category === "meat" || p.category === "poultry" || p.category === "dairy");
+
+  useEffect(() => {
+    if (activeSection) sectionHeading.current?.focus();
+  }, [activeSection]);
+
+  const payPad = {
+    paddingBottom: `calc(max(${Math.max(barHeight, 1)}px, 12rem) + env(safe-area-inset-bottom, 0px))`,
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <Button
@@ -324,70 +385,116 @@ export function Shop({
           {toast}
         </p>
       )}
-      <ul
-        className="flex flex-col gap-3"
-        aria-label="For sale"
-        data-testid="for-sale"
-        style={{
-          paddingBottom: `calc(${Math.max(barHeight, 1)}px + env(safe-area-inset-bottom, 0px))`,
-        }}
-      >
-        {items.map((it) => {
-          const q = cart[it.id] ?? 0;
-          return (
-            <li
-              key={it.id}
-              data-id={it.id}
-              className="flex items-center gap-3 rounded-lg border bg-card p-3"
-            >
-              <button
-                type="button"
-                className="min-h-11 min-w-0 flex-1 rounded-md text-left"
-                onClick={() => change(it.id, 1)}
+      {!skipSections && !activeSection && <SectionGrid slug={slug} sections={sections} />}
+      {(skipSections || activeSection) && (
+        <>
+          {activeSection && (
+            <div className="flex flex-col gap-2">
+              <a
+                href={`/s/${slug}`}
+                className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
               >
-                <p className="text-lg font-semibold">{it.name}</p>
-                <p className="text-lg">{money(it.priceCents)}</p>
-                {it.note && <p className="text-base text-muted-foreground">{it.note}</p>}
-                {it.soldOut && (
-                  <p className="text-base font-medium text-[#8a1c14]">
-                    Marked sold out. Have one in hand? You can still pay for it.
-                  </p>
-                )}
-              </button>
-              <div className="flex items-center gap-2">
-                {q > 0 && (
-                  <>
-                    <Button
-                      variant="outline"
-                      className="size-14 text-2xl"
-                      aria-label={`One less ${it.name}`}
-                      onClick={() => change(it.id, -1)}
-                    >
-                      −
-                    </Button>
-                    <span
-                      className="w-8 text-center text-xl font-semibold"
-                      aria-label={`${q} ${it.name} in cart`}
-                    >
-                      {q}
-                    </span>
-                  </>
-                )}
-                <Button
-                  className="size-14 text-2xl"
-                  aria-label={`Add ${it.name}`}
-                  onClick={() => change(it.id, 1)}
+                Back to the stand
+              </a>
+              <h2
+                ref={sectionHeading}
+                tabIndex={-1}
+                className="text-2xl font-semibold outline-none"
+                data-testid="section-heading"
+              >
+                {activeSection.label}
+              </h2>
+            </div>
+          )}
+          {showRegulated && (
+            <p className="rounded-lg border bg-card px-3 py-2 text-base">{COMPLIANCE_ACK_TEXT}</p>
+          )}
+          <ul
+            className="shop-clear-paybar flex flex-col gap-3"
+            aria-label="For sale"
+            data-testid="for-sale"
+            style={payPad}
+          >
+            {visibleItems.map((it) => {
+              const q = cart[it.id] ?? 0;
+              return (
+                <li
+                  key={it.id}
+                  data-id={it.id}
+                  className="flex items-center gap-3 rounded-lg border bg-card p-3"
                 >
-                  +
-                </Button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                  {it.photoVersion ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- item photo served from this site
+                    <img
+                      src={`/api/item-photo/${it.id}?v=${encodeURIComponent(it.photoVersion)}`}
+                      alt=""
+                      width={56}
+                      height={56}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-14 shrink-0 rounded-md object-cover"
+                    />
+                  ) : null}
+                  <button
+                    type="button"
+                    className="min-h-11 min-w-0 flex-1 rounded-md text-left"
+                    onClick={() => change(it.id, 1)}
+                  >
+                    <p className="text-lg font-semibold">{it.name}</p>
+                    <p className="text-lg">{money(it.priceCents)}</p>
+                    {it.note && <p className="text-base text-muted-foreground">{it.note}</p>}
+                    {it.soldOut && (
+                      <p className="text-base font-medium text-[#8a1c14]">
+                        Marked sold out. Have one in hand? You can still pay for it.
+                      </p>
+                    )}
+                  </button>
+                  <div className="flex items-center gap-2">
+                    {q > 0 && (
+                      <>
+                        <Button
+                          variant="outline"
+                          className="size-14 text-2xl"
+                          aria-label={`One less ${it.name}`}
+                          onClick={() => change(it.id, -1)}
+                        >
+                          −
+                        </Button>
+                        <span
+                          className="w-8 text-center text-xl font-semibold"
+                          aria-label={`${q} ${it.name} in cart`}
+                        >
+                          {q}
+                        </span>
+                      </>
+                    )}
+                    <Button
+                      className="size-14 text-2xl"
+                      aria-label={`Add ${it.name}`}
+                      onClick={() => change(it.id, 1)}
+                    >
+                      +
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {sectionPreorders.length > 0 && (
+            <div className="shop-clear-paybar" style={payPad}>
+              <h3 className="mb-2 text-lg font-semibold">Reserve ahead</h3>
+              <PreorderShop
+                slug={slug}
+                items={sectionPreorders}
+                cancelNote={preorderCancelNote}
+                timeZone={timeZone}
+              />
+            </div>
+          )}
+        </>
+      )}
 
-      {loaded && (
-        <div
+      <div
           ref={barRef}
           data-testid="pay-bar"
           className="fixed inset-x-0 bottom-0 z-40 border-t bg-card p-4 shadow-lg"
@@ -418,7 +525,7 @@ export function Shop({
                 size="lg"
                 className="h-14 px-6 text-base"
                 disabled={count === 0 || busy}
-                onClick={offerCard ? payCard : openSheet}
+                onClick={demo ? () => { setDemoPreview(true); setDemoPick(null); } : offerCard ? payCard : openSheet}
               >
                 {busy ? "One moment…" : `Pay ${totalLabel}`}
               </Button>
@@ -450,6 +557,52 @@ export function Shop({
               )}
             </div>
           )}
+        </div>
+
+      {demoPreview && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+          role="presentation"
+          onClick={() => setDemoPreview(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="demo-pay-title"
+            data-testid="demo-pay-preview"
+            className="flex max-h-[90dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-2xl bg-card p-5 shadow-xl sm:rounded-2xl"
+            style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <h2 id="demo-pay-title" className="text-xl font-semibold">
+                Demo, no charge
+              </h2>
+              <Button variant="ghost" className="min-h-11" onClick={() => setDemoPreview(false)}>
+                Close
+              </Button>
+            </div>
+            <p className="text-base font-medium">
+              This walkthrough shows how buyers pay. Nothing is saved and no payment is taken.
+            </p>
+            <div className="grid gap-3">
+              {["Card", "Apple Pay / Google Pay", "Link", "Cash", "Venmo"].map((label) => (
+                <Button
+                  key={label}
+                  variant="outline"
+                  className="h-14 text-lg"
+                  onClick={() => setDemoPick(label)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+            {demoPick && (
+              <p role="status" className="text-base font-medium">
+                Demo, no charge. {demoPick} is not available on this sample stand.
+              </p>
+            )}
+          </div>
         </div>
       )}
 

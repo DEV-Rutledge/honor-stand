@@ -63,20 +63,30 @@ export async function seedDemoStand(db: Db): Promise<void> {
   const standId = existing[0]?.id ?? DEMO_STAND_ID;
   for (const [i, p] of DEMO_PRODUCTS.entries()) {
     await db.query(
-      `insert into products (id, stand_id, name, price_cents, note, stock, sold_out, active, sort_order)
-       values ($1, $2, $3, $4, $5, null, false, true, $6)
-       on conflict (id) do nothing`,
-      [p.id, standId, p.name, p.priceCents, p.note, i + 1],
+      `insert into products (id, stand_id, name, price_cents, note, stock, sold_out, active, sort_order, category, category_label)
+       values ($1, $2, $3, $4, $5, null, false, true, $6, $7, null)
+       on conflict (id) do update set
+         category = excluded.category,
+         category_label = excluded.category_label
+       where products.stand_id = excluded.stand_id`,
+      [p.id, standId, p.name, p.priceCents, p.note, i + 1, p.category],
     );
   }
   await cleanupDemoInvoices(db, standId);
 }
 
-/** Demo walkthrough invoices are short-lived; the stand has no owner to review them. */
+/** Demo stands never keep invoices, sales, or holds. Safe to call on every visit. */
 export async function cleanupDemoInvoices(db: Db, standId: string): Promise<void> {
-  await db.query(
-    `delete from invoices
-     where stand_id = $1 and created_at < now() - interval '1 day'`,
-    [standId],
-  );
+  const demo = await db.query<{ is_demo: boolean }>("select is_demo from stands where id = $1", [
+    standId,
+  ]);
+  if (!demo[0]?.is_demo) return;
+  await db.query("delete from invoice_lines where stand_id = $1", [standId]);
+  await db.query("delete from stripe_checkouts where stand_id = $1", [standId]);
+  await db.query("delete from invoices where stand_id = $1", [standId]);
+  await db.query("delete from preorder_checkouts where stand_id = $1", [standId]);
+  await db.query("delete from preorder_order_lines where stand_id = $1", [standId]);
+  await db.query("delete from preorder_orders where stand_id = $1", [standId]);
+  await db.query("delete from stock_counts where stand_id = $1", [standId]);
+  await db.query("delete from buyer_customers where stand_id = $1", [standId]);
 }

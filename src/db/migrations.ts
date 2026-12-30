@@ -352,4 +352,40 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
       alter table preorder_checkouts enable row level security;
     `,
   },
+  {
+    name: "010_product_categories",
+    sql: `
+      alter table products add column if not exists category text;
+      alter table products add column if not exists category_label text;
+      alter table products drop constraint if exists products_category_check;
+      alter table products add constraint products_category_check
+        check (
+          category is null
+          or category in ('meats','dairy','eggs','produce','baked','plants','other','custom')
+        );
+    `,
+  },
+  {
+    name: "011_demo_stand_cleanup",
+    sql: `
+      -- Idempotent: drop leftover demo invoices, sales, checkouts and holds.
+      -- Only rows whose stand is_demo are touched.
+      delete from invoice_lines
+       where stand_id in (select id from stands where is_demo = true);
+      delete from stripe_checkouts
+       where stand_id in (select id from stands where is_demo = true);
+      delete from invoices
+       where stand_id in (select id from stands where is_demo = true);
+      delete from preorder_checkouts
+       where stand_id in (select id from stands where is_demo = true);
+      delete from preorder_order_lines
+       where stand_id in (select id from stands where is_demo = true);
+      delete from preorder_orders
+       where stand_id in (select id from stands where is_demo = true);
+      delete from stock_counts
+       where stand_id in (select id from stands where is_demo = true);
+      delete from buyer_customers
+       where stand_id in (select id from stands where is_demo = true);
+    `,
+  },
 ];

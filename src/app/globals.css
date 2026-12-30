@@ -96,6 +96,118 @@
   background: var(--prism-gradient);
 }
 
+/* Buyer pay bar clearance. Applied on first paint, including empty carts and safe-area. */
+.shop-clear-paybar {
+  padding-bottom: calc(12rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Brand section tiles. Stand color never paints these. */
+.stand-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  padding-bottom: calc(12rem + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 768px) {
+  .stand-tile-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 26px;
+    max-width: 1040px;
+    margin-inline: auto;
+  }
+}
+.stand-tile {
+  display: flex;
+  min-height: 11rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  overflow: hidden;
+  border: 2px solid #d8cfc2;
+  border-radius: 18px;
+  background: var(--tile-tint, #f0eae4);
+  color: #23301f;
+  text-decoration: none;
+  padding: 0.75rem 0.6rem 0.85rem;
+  position: relative;
+  box-shadow: none;
+}
+@media (min-width: 768px) {
+  .stand-tile {
+    min-height: 15rem;
+    border-radius: 22px;
+    padding: 1rem 0.75rem 1.1rem;
+  }
+}
+.stand-tile::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 7px;
+  background: var(--tile-accent, #84501a);
+}
+.stand-tile-icon {
+  width: 124px;
+  height: 124px;
+  min-width: 64px;
+  min-height: 64px;
+  object-fit: contain;
+}
+@media (min-width: 768px) {
+  .stand-tile-icon {
+    width: 176px;
+    height: 176px;
+  }
+}
+.stand-tile-label {
+  font-family: "Karla", "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.2;
+  color: #23301f;
+  text-align: center;
+}
+@media (min-width: 768px) {
+  .stand-tile-label {
+    font-size: 24px;
+  }
+}
+.stand-tile-meta {
+  font-size: 0.9rem;
+  color: #23301f;
+  text-align: center;
+}
+@media (hover: hover) and (pointer: fine) {
+  .stand-tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--tile-accent, #84501a);
+    box-shadow: 0 8px 18px color-mix(in srgb, #6b4a2b 18%, transparent);
+  }
+}
+.stand-tile:active .stand-tile-icon {
+  transform: scale(0.96);
+}
+.stand-tile:focus-visible {
+  outline: 3px solid #23301f;
+  outline-offset: 5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stand-tile,
+  .stand-tile-icon {
+    transition: none;
+    transform: none;
+  }
+  .stand-tile:hover,
+  .stand-tile:active .stand-tile-icon {
+    transform: none;
+  }
+}
+
 /* Farmer brand on buyer-facing pages. Colors come from validated CSS variables. */
 .stand-brand {
   background: var(--brand-surface, var(--background));

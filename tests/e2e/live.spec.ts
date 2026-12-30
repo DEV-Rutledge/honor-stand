@@ -111,6 +111,7 @@ test("farmer share card, counts toggle, closed stand, photos and demo live page"
 
   await live.goto("/s/sunny-acres/today");
   await expect(live.getByRole("status")).toContainText("Demo stand");
+  await expect(live.getByRole("heading", { name: "Eggs" })).toBeVisible();
   await expect(live.getByText("Eggs (dozen)")).toBeVisible();
   await live.goto("/s/demo/today");
   await expect(live).toHaveURL(/\/s\/sunny-acres\/today/);

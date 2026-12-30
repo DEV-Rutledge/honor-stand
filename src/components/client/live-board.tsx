@@ -13,6 +13,7 @@ import {
   type LivePublic,
 } from "@/lib/live";
 import { formatCents } from "@/lib/money";
+import { groupStandSections, shouldSkipSections } from "@/lib/stand-sections";
 
 export function LiveBoard({
   slug,
@@ -126,6 +127,20 @@ export function LiveBoard({
   const inStock = live.items.filter((i) => i.availability !== "sold_out");
   const sold = live.items.filter((i) => i.availability === "sold_out");
   const allSold = live.items.length > 0 && inStock.length === 0;
+  const grouped = !shouldSkipSections(
+    live.items.map((i) => ({
+      ...i,
+      soldOut: i.availability === "sold_out",
+    })),
+  );
+  const sections = grouped
+    ? groupStandSections(
+        live.items.map((i) => ({
+          ...i,
+          soldOut: i.availability === "sold_out",
+        })),
+      )
+    : [];
 
   return (
     <div className="flex flex-col gap-4">
@@ -176,6 +191,22 @@ export function LiveBoard({
       )}
       {live.items.length === 0 ? (
         <p>Nothing is listed right now. Check back soon.</p>
+      ) : grouped ? (
+        <div className="flex flex-col gap-5" data-testid="live-sections">
+          {sections.map((section) => (
+            <section key={section.key} aria-labelledby={`live-${section.key}`}>
+              <h2 id={`live-${section.key}`} className="mb-2 text-xl font-semibold">
+                {section.label}
+                {section.soldOut ? " · Sold out" : ""}
+              </h2>
+              <ul className="flex flex-col gap-3" aria-label={section.label}>
+                {section.items.map((item) => (
+                  <LiveRow key={item.id} item={item} closed={live.closed} />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       ) : (
         <ul className="flex flex-col gap-3" aria-label="At the stand today">
           {inStock.map((item) => (
