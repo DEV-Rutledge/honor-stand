@@ -341,6 +341,12 @@ export function SetupFlow({
             >
               Item labels
             </Link>
+            <Link
+              className="inline-flex min-h-12 items-center text-primary underline underline-offset-4"
+              href="/manage/print?tab=kit"
+            >
+              Print the full sign & QR kit
+            </Link>
           </div>
           <div className="flex flex-wrap gap-3 print:hidden">
             <Button
