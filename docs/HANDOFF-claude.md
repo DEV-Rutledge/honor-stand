@@ -449,6 +449,12 @@ Buyers on `/s/<stand>` see stall sections when a stand has more than 6 items and
 
 Do not merge, push to `main`, or deploy without Ryan's yes.
 
+## 2026-12-30 — Support contact
+
+Draft PR against latest `main`. **Do not merge or deploy without Ryan's yes.**
+
+Farmers can email `ryan@rutledgelogic.com` (mailto subject **Honor Stand help**). The address lives in `src/lib/support.ts`. It shows on the public and owner footers, Settings **Help & support**, the setup flow, and Stripe/payments owner errors. Buyer stand pages do not get a payment-dispute contact; not-found says to contact the farmer for a purchase.
+
 ## 2026-12-30 — Test-sale mode
 
 Draft PR against `main`. **Do not merge or deploy without Ryan's yes.**

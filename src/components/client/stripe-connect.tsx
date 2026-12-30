@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { call } from "./api";
 import { card } from "@/components/chrome";
+import { SupportMail } from "@/components/support-mail";
 import { Button } from "@/components/ui/button";
 
 export type StripeUiStatus = {
@@ -114,9 +115,14 @@ export function StripeConnect({
         </Button>
       )}
       {error && (
-        <p role="alert" className="font-medium text-[#8a1c14]">
-          {error}
-        </p>
+        <div className="flex flex-col gap-1">
+          <p role="alert" className="font-medium text-[#8a1c14]">
+            {error}
+          </p>
+          <p className="text-sm">
+            Contact support: <SupportMail />
+          </p>
+        </div>
       )}
     </section>
   );

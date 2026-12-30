@@ -1,5 +1,6 @@
 import "server-only";
 import Stripe from "stripe";
+import { SUPPORT_CONTACT_HINT } from "@/lib/support";
 
 /** Card checkout is hidden unless a test-mode secret is set, or the e2e mock is on. */
 export function stripeConfigured(): boolean {
@@ -19,21 +20,19 @@ export function webhookSecret(): string | null {
 
 export class StripeNotConfigured extends Error {
   constructor() {
-    super("Card payments aren't set up on this copy of Honor Stand yet.");
+    super(`Card payments aren't set up on this copy of Honor Stand yet. ${SUPPORT_CONTACT_HINT}`);
   }
 }
 
 /** Owner-facing copy. Never include key values, Stripe messages, or stack traces. */
-export const STRIPE_KEY_OWNER_MESSAGE =
-  "Card payments can't be set up right now because this site's Stripe connection needs more permissions. The site admin should check the Stripe key.";
+export const STRIPE_KEY_OWNER_MESSAGE = `Card payments can't be set up right now because this site's Stripe connection needs more permissions. ${SUPPORT_CONTACT_HINT}`;
 
 /** Buyer-facing copy when card checkout fails for a platform key problem. */
 export const STRIPE_KEY_BUYER_MESSAGE =
   "Card payment isn't available right now. You can pay another way below.";
 
 /** Owner-facing copy when the platform Stripe account has not turned on Connect. */
-export const STRIPE_CONNECT_OWNER_MESSAGE =
-  "Card payments can't be set up right now because Stripe Connect isn't turned on for this site's Stripe account. The site admin should enable Connect in the Stripe Dashboard.";
+export const STRIPE_CONNECT_OWNER_MESSAGE = `Card payments can't be set up right now because Stripe Connect isn't turned on for this site's Stripe account. ${SUPPORT_CONTACT_HINT}`;
 
 /**
  * Platform Stripe key is missing permissions or cannot authenticate.

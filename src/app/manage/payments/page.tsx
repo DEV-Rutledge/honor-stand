@@ -29,7 +29,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/manage/
         : q.stripe === "config"
           ? new StripeNotConfigured().message
           : q.stripe === "error"
-            ? "Couldn't start Stripe setup. Try again."
+            ? "Couldn't start Stripe setup. Try again, or contact support."
             : null;
   let status;
   try {
